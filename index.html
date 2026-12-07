@@ -191,7 +191,7 @@ var MODES = [
     margin: 40, paddleLen: 90, thick: 12, ballR: 7, speed: 460, speedUp: 1.05, maxSpeed: 1100, paddleSpeed: 520 },
   { id: 'modern', name: 'Modern', desc: 'Same game with glowing paddles and smooth effects.',
     margin: 46, paddleLen: 100, thick: 14, ballR: 8, speed: 460, speedUp: 1.05, maxSpeed: 1100, paddleSpeed: 540 },
-  { id: 'power', name: 'Power-Ups', desc: 'Little players, crazy power-ups and multiball!',
+  { id: 'power', name: 'Power-Ups', desc: 'Little players and crazy power-ups!',
     margin: 74, paddleLen: 100, thick: 12, ballR: 9, speed: 440, speedUp: 1.04, maxSpeed: 1000, paddleSpeed: 520 }
 ];
 
@@ -200,7 +200,7 @@ var POWERS = {
   shrink: { emoji: '🐜', color: '#ef4444', name: 'Shrink Ray', text: 'The other player’s paddle gets tiny for 10 seconds.' },
   giant:  { emoji: '🎈', color: '#f97316', name: 'Giant Ball', text: 'The ball gets HUGE for 10 seconds.' },
   fast:   { emoji: '⚡', color: '#eab308', name: 'Fast Ball', text: 'The ball zooms super fast for 7 seconds.' },
-  multi:  { emoji: '✨', color: '#a855f7', name: 'Multiball', text: 'The ball splits into three balls!' },
+  boots:  { emoji: '\uD83D\uDC5F', color: '#ec4899', name: 'Speed Boots', text: 'Your player runs super fast for 10 seconds.' },
   freeze: { emoji: '❄️', color: '#38bdf8', name: 'Freeze', text: 'The other player moves in slow motion for 5 seconds.' },
   shield: { emoji: '🛡️', color: '#14b8a6', name: 'Shield', text: 'A wall behind you blocks one missed ball.' }
 };
@@ -227,7 +227,7 @@ function padMul() { return PAD_SPEEDS[padSpeedIdx][1]; }
 // Player 1 is on the left, Player 2 is on the right
 function makePlayer(i) {
   return { i: i, name: i === 0 ? 'Player 1' : 'Player 2', left: i === 0, y: H / 2, vy: 0, score: 0,
-    growT: 0, shrinkT: 0, freezeT: 0, shield: false, swing: 0, ready: false, walk: 0, sad: 0 };
+    growT: 0, shrinkT: 0, freezeT: 0, bootsT: 0, shield: false, swing: 0, ready: false, walk: 0, sad: 0 };
 }
 var players = [makePlayer(0), makePlayer(1)];
 
@@ -306,7 +306,15 @@ function sfx(name, extra) {
     else if (m === 'modern') { boom(); tone(880, 0.5, 'sawtooth', 0.06, 110); }
     else tone(500, 0.5, 'sawtooth', 0.12, 120);
   } else if (name === 'power') {
-    tone(523, 0.08, 'square', 0.1); tone(659, 0.08, 'square', 0.1, null, 0.07); tone(784, 0.14, 'square', 0.1, null, 0.14);
+    // Each power-up has its own sound so kids can tell what they got
+    if (extra === 'grow') { tone(300, 0.35, 'sine', 0.25, 900); tone(600, 0.3, 'triangle', 0.1, 1200, 0.1); }
+    else if (extra === 'shrink') { tone(1000, 0.35, 'square', 0.1, 180); tone(700, 0.25, 'square', 0.06, 120, 0.12); }
+    else if (extra === 'giant') { tone(110, 0.25, 'triangle', 0.35, 90); tone(165, 0.35, 'triangle', 0.35, 130, 0.2); }
+    else if (extra === 'fast') { for (var z = 0; z < 6; z++) tone(600 + z * 160, 0.05, 'sawtooth', 0.08, null, z * 0.04); }
+    else if (extra === 'boots') { for (var q = 0; q < 4; q++) tone(q % 2 ? 520 : 390, 0.05, 'square', 0.1, null, q * 0.07); tone(800, 0.15, 'sine', 0.15, 1400, 0.3); }
+    else if (extra === 'freeze') { [1568, 2093, 2637, 3136].forEach(function (f, i) { tone(f, 0.4, 'sine', 0.09, null, i * 0.08); }); }
+    else if (extra === 'shield') { tone(220, 0.5, 'sawtooth', 0.08, 660); tone(880, 0.6, 'triangle', 0.12, null, 0.05); tone(1320, 0.5, 'sine', 0.06, null, 0.05); }
+    else { tone(523, 0.08, 'square', 0.1); tone(659, 0.08, 'square', 0.1, null, 0.07); tone(784, 0.14, 'square', 0.1, null, 0.14); }
   } else if (name === 'count') {
     tone(m === 'classic' ? 300 : 440, 0.12, m === 'classic' ? 'square' : 'sine', 0.15);
   } else if (name === 'go') {
@@ -467,7 +475,7 @@ function resetField() {
   balls = []; items = []; particles = []; popups = []; rings = [];
   giantT = 0; fastT = 0; flash = 0; shake = 0; itemT = rand(3, 5);
   players.forEach(function (p) {
-    p.y = H / 2; p.vy = 0; p.growT = 0; p.shrinkT = 0; p.freezeT = 0; p.shield = false; p.swing = 0; p.sad = 0;
+    p.y = H / 2; p.vy = 0; p.growT = 0; p.shrinkT = 0; p.freezeT = 0; p.bootsT = 0; p.shield = false; p.swing = 0; p.sad = 0;
   });
 }
 function startGame() {
@@ -570,7 +578,7 @@ function popup(x, y, text, color, size) {
 function applyPower(type, owner, ball) {
   var other = players[1 - owner.i];
   var P = POWERS[type];
-  sfx('power');
+  sfx('power', type);
   burst(ball.x, ball.y, P.color, 40, 300);
   popup(owner.left ? W * 0.27 : W * 0.73, H * 0.18, owner.name + ': ' + P.name + '!', P.color, 26);
   if (type === 'grow') owner.growT = 10;
@@ -579,14 +587,7 @@ function applyPower(type, owner, ball) {
   else if (type === 'fast') fastT = 7;
   else if (type === 'freeze') other.freezeT = 5;
   else if (type === 'shield') owner.shield = true;
-  else if (type === 'multi') {
-    for (var k = -1; k <= 1; k += 2) {
-      if (balls.length >= 6) break;
-      var a = Math.atan2(ball.vy, ball.vx) + k * 0.4;
-      var s = Math.hypot(ball.vx, ball.vy);
-      balls.push({ x: ball.x, y: ball.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, speed: ball.speed, trail: [] });
-    }
-  }
+  else if (type === 'boots') owner.bootsT = 10;
 }
 
 // ---------- Update ----------
@@ -613,7 +614,7 @@ function update(dt) {
       if (keys.ArrowUp || keys.ArrowLeft) dir -= 1;
       if (keys.ArrowDown || keys.ArrowRight) dir += 1;
     }
-    var spd = cfg.paddleSpeed * padMul() * (p.freezeT > 0 ? 0.4 : 1);
+    var spd = cfg.paddleSpeed * padMul() * (p.freezeT > 0 ? 0.4 : 1) * (p.bootsT > 0 ? 1.7 : 1);
     var len = paddleLen(p);
     var oldY = p.y;
     if (state !== 'over') {
@@ -630,6 +631,7 @@ function update(dt) {
     p.growT = Math.max(0, p.growT - dt);
     p.shrinkT = Math.max(0, p.shrinkT - dt);
     p.freezeT = Math.max(0, p.freezeT - dt);
+    p.bootsT = Math.max(0, p.bootsT - dt);
     p.swing = Math.max(0, p.swing - dt * 3.5);
     p.sad = Math.max(0, p.sad - dt);
     // Wind up when a ball is coming close
@@ -954,8 +956,8 @@ function drawPerson(p, mainBall) {
     var a = la * s;
     var fx = px + s * 5 + Math.sin(a) * 10, fy = Y.hip + Math.cos(a) * (Y.foot - Y.hip);
     ctx.beginPath(); ctx.moveTo(px + s * 5, Y.hip); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.beginPath(); ctx.ellipse(fx + toward * 2, fy + 1, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.bootsT > 0 ? '#ec4899' : '#111';
+    ctx.beginPath(); ctx.ellipse(fx + toward * 2, fy + 1, p.bootsT > 0 ? 6 : 5, 3, 0, 0, Math.PI * 2); ctx.fill();
   }
   // two-part arms (upper arm + forearm) that bend at the elbow and grip the back of the board
   var gripX = bx - toward * (cfg.thick / 2 - 1);
@@ -965,6 +967,14 @@ function drawPerson(p, mainBall) {
   var farArm = solveArm(px + toward * 1, Y.sh + 1, upperHand.x, upperHand.y);
   var nearArm = solveArm(px + toward * 9, Y.sh + 1, lowerHand.x, lowerHand.y);
   drawArm(farArm, L.shirt2, L.skinDark);
+  // speed lines while wearing Speed Boots
+  if (p.bootsT > 0 && moving) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+    var back = p.vy > 0 ? -1 : 1;
+    for (var sl = -1; sl <= 1; sl++) {
+      ctx.beginPath(); ctx.moveTo(px + sl * 9, cy + back * 30); ctx.lineTo(px + sl * 9, cy + back * (44 + Math.abs(sl) * -6)); ctx.stroke();
+    }
+  }
   // torso
   var tg = ctx.createLinearGradient(px - 12, 0, px + 12, 0);
   tg.addColorStop(0, L.shirt); tg.addColorStop(1, L.shirt2);
@@ -1039,6 +1049,7 @@ function drawEffects(p) {
   if (p.growT > 0) list.push(['grow', p.growT / 10]);
   if (p.shrinkT > 0) list.push(['shrink', p.shrinkT / 10]);
   if (p.freezeT > 0) list.push(['freeze', p.freezeT / 5]);
+  if (p.bootsT > 0) list.push(['boots', p.bootsT / 10]);
   if (p.shield) list.push(['shield', 1]);
   list.forEach(function (e, i) {
     var x = p.left ? W / 2 - 130 - i * 40 : W / 2 + 130 + i * 40;
@@ -1161,7 +1172,7 @@ function drawPreview(pc, id) {
       c.font = Math.round(r * 1.1) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(em, x, y + 0.5);
     }
-    orb(62, 18, 8, '#a855f7', '✨');
+    orb(62, 18, 8, '#ec4899', '\uD83D\uDC5F');
     orb(92, 52, 8, '#22c55e', '➕');
     orb(100, 16, 6.5, '#eab308', '⚡');
     // little player
