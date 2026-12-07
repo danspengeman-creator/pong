@@ -829,19 +829,61 @@ function drawModern() {
 
 // ---------- Power-ups ----------
 var LOOK = [
-  { shirt: '#2563eb', shirt2: '#1e40af', skin: '#f5c89a', hair: '#4a2c12', board: '#60a5fa', shorts: '#1f2937' },
-  { shirt: '#dc2626', shirt2: '#991b1b', skin: '#c68642', hair: '#1f130a', board: '#f87171', shorts: '#374151' }
+  { shirt: '#2563eb', shirt2: '#1e40af', skinDark: '#dba578', skin: '#f5c89a', hair: '#4a2c12', board: '#60a5fa', shorts: '#1f2937' },
+  { shirt: '#dc2626', shirt2: '#991b1b', skinDark: '#a5682f', skin: '#c68642', hair: '#1f130a', board: '#f87171', shorts: '#374151' }
 ];
 // A little player standing behind a vertical board (the paddle) and pushing it toward the ball
+var UPPER_ARM = 16, FOREARM = 16;
+// Simple two-bone reach: finds the elbow so the hand lands on the target (elbow bends down)
+function solveArm(sx, sy, tx, ty) {
+  var dx = tx - sx, dy = ty - sy;
+  var d = Math.hypot(dx, dy) || 0.001;
+  var maxD = UPPER_ARM + FOREARM - 0.5;
+  if (d > maxD) { tx = sx + dx / d * maxD; ty = sy + dy / d * maxD; d = maxD; }
+  var a = Math.atan2(ty - sy, tx - sx);
+  var cosB = (UPPER_ARM * UPPER_ARM + d * d - FOREARM * FOREARM) / (2 * UPPER_ARM * d);
+  var B = Math.acos(Math.max(-1, Math.min(1, cosB)));
+  var e1 = { x: sx + Math.cos(a + B) * UPPER_ARM, y: sy + Math.sin(a + B) * UPPER_ARM };
+  var e2 = { x: sx + Math.cos(a - B) * UPPER_ARM, y: sy + Math.sin(a - B) * UPPER_ARM };
+  var e = e1.y > e2.y ? e1 : e2;
+  return { sx: sx, sy: sy, ex: e.x, ey: e.y, hx: tx, hy: ty };
+}
+function drawArm(arm, sleeve, skin) {
+  ctx.lineCap = 'round';
+  // forearm, tapering toward the wrist
+  var wx = arm.ex + (arm.hx - arm.ex) * 0.85, wy = arm.ey + (arm.hy - arm.ey) * 0.85;
+  ctx.strokeStyle = skin; ctx.lineWidth = 4.6;
+  ctx.beginPath(); ctx.moveTo(arm.ex, arm.ey); ctx.lineTo(wx, wy); ctx.stroke();
+  ctx.lineWidth = 3.8;
+  ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(arm.hx, arm.hy); ctx.stroke();
+  // upper arm with a short sleeve
+  ctx.lineWidth = 5.4;
+  ctx.beginPath(); ctx.moveTo(arm.sx, arm.sy); ctx.lineTo(arm.ex, arm.ey); ctx.stroke();
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(arm.ex, arm.ey, 2.7, 0, Math.PI * 2); ctx.fill();
+  var mx = arm.sx + (arm.ex - arm.sx) * 0.5, my = arm.sy + (arm.ey - arm.sy) * 0.5;
+  ctx.strokeStyle = sleeve; ctx.lineWidth = 7.5; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(arm.sx, arm.sy); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.fillStyle = sleeve; ctx.beginPath(); ctx.arc(arm.sx, arm.sy, 3.9, 0, Math.PI * 2); ctx.fill();
+}
+function drawHand(arm, skin, toward) {
+  ctx.fillStyle = skin;
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.8;
+  // palm behind the board edge and curled fingers over the front
+  ctx.beginPath(); ctx.ellipse(arm.hx, arm.hy, 3, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  var fx = arm.hx + toward * 5;
+  roundRect(ctx, Math.min(arm.hx, fx) + 0.5, arm.hy - 3.2, 5, 6.4, 2.5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(fx - toward * 2, arm.hy - 3); ctx.lineTo(fx - toward * 2, arm.hy + 3); ctx.stroke();
+}
 function drawPerson(p, mainBall) {
   var L = LOOK[p.i];
   var bx0 = lineX(p), len = paddleLen(p);
   var toward = p.left ? 1 : -1;
-  var push = p.swing * 16 - (p.ready && p.swing === 0 ? 6 : 0);
+  var push = p.swing * 10 - (p.ready && p.swing === 0 ? 4 : 0);
   var bx = bx0 + toward * push;
   var moving = p.walk > 0;
   var bob = moving ? -Math.abs(Math.sin(p.walk)) * 3 : Math.sin(time * 3 + p.i) * 1;
-  var px = bx0 - toward * 34 + toward * p.swing * 6; // body leans in on a hit
+  var px = bx0 - toward * 28 + toward * p.swing * 4; // body leans in on a hit
   var cy = p.y + bob;
   var Y = { head: cy - 30, sh: cy - 14, hip: cy + 10, foot: cy + 32 };
 
@@ -859,6 +901,14 @@ function drawPerson(p, mainBall) {
     ctx.fillStyle = '#111';
     ctx.beginPath(); ctx.ellipse(fx + toward * 2, fy + 1, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
   }
+  // two-part arms (upper arm + forearm) that bend at the elbow and grip the back of the board
+  var gripX = bx - toward * (cfg.thick / 2 - 1);
+  var half = len / 2 - 5;
+  var upperHand = { x: gripX, y: Math.max(p.y - half, p.y - 8) };
+  var lowerHand = { x: gripX, y: Math.min(p.y + half, p.y + 10) };
+  var farArm = solveArm(px + toward * 1, Y.sh + 1, upperHand.x, upperHand.y);
+  var nearArm = solveArm(px + toward * 9, Y.sh + 1, lowerHand.x, lowerHand.y);
+  drawArm(farArm, L.shirt2, L.skinDark);
   // torso
   var tg = ctx.createLinearGradient(px - 12, 0, px + 12, 0);
   tg.addColorStop(0, L.shirt); tg.addColorStop(1, L.shirt2);
@@ -867,18 +917,7 @@ function drawPerson(p, mainBall) {
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(p.i + 1, px, (Y.sh + Y.hip) / 2);
-  // arms reach out to the board
-  var grip = Math.min(len * 0.3, 34);
-  ctx.strokeStyle = L.skin; ctx.lineWidth = 5;
-  for (var k = -1; k <= 1; k += 2) {
-    var sx = px + toward * 8, sy = Y.sh + 2;
-    var gx = bx - toward * 6, gy = p.y + k * grip;
-    var bend = p.swing > 0.3 ? 0 : 5;
-    ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo((sx + gx) / 2 - toward * bend, (sy + gy) / 2 + 5, gx, gy);
-    ctx.stroke();
-    ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(gx, gy, 4, 0, Math.PI * 2); ctx.fill();
-  }
+  drawArm(nearArm, L.shirt, L.skin);
   // head
   var hx = px, hy = Y.head;
   ctx.fillStyle = L.skin;
@@ -905,6 +944,9 @@ function drawPerson(p, mainBall) {
   bg.addColorStop(0, '#fff'); bg.addColorStop(0.35, L.board); bg.addColorStop(1, L.shirt2);
   ctx.fillStyle = bg;
   roundRect(ctx, bx - cfg.thick / 2, p.y - len / 2, cfg.thick, len, 6); ctx.fill();
+  // hands wrap around the board edge
+  drawHand(farArm, L.skinDark, toward);
+  drawHand(nearArm, L.skin, toward);
   // frozen
   if (p.freezeT > 0) {
     ctx.fillStyle = 'rgba(186,230,253,0.55)'; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
