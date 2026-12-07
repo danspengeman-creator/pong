@@ -86,6 +86,14 @@
   .hint { margin-top: 10px; font-size: 13px; opacity: .6; }
   .big { font-size: clamp(36px, 8vw, 64px); font-weight: 900; line-height: 1.05; }
   .final { font-size: 30px; font-weight: 900; margin: 10px 0 4px; opacity: .9; }
+  .sidepick { margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 12px; }
+  .sidepick .slabel { margin: 0; }
+  .sidepick .seg { width: 300px; }
+  .sidepick .seg button { font-size: 17px; padding: 10px 6px; }
+  .sidepick .seg button.lil.sel { background: #ec4899; border-color: #ec4899; color: #fff; }
+  .sidepick .seg button.nol.sel { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .cheer { font-size: 22px; font-weight: 800; margin-top: 8px; }
+  .consol { font-size: 17px; font-weight: 700; opacity: .8; margin-top: 2px; }
   .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .note { margin-top: 12px; font-size: 12px; opacity: .55; }
   @media (max-width: 620px) {
@@ -114,10 +122,11 @@
     <div class="sub">Two players. One ball. First to 15 wins!</div>
     <h2>1. Pick a game</h2>
     <div class="modes" id="modes"></div>
-    <h2>2. Find your keys</h2>
+    <h2>2. Pick sides and find your keys</h2>
+    <div class="srow sidepick"><div class="slabel">Who is on the left?</div><div class="seg" id="sideSeg"></div></div>
     <div class="players">
       <div class="pbox">
-        <div class="pname p1c">Player 1 &middot; Blue</div>
+        <div class="pname" id="leftName">Player 1</div>
         <div class="where">Your paddle is on the <b>left</b> side</div>
         <div class="keys">
           <div class="k"><span class="key">W</span>&#9650; up</div>
@@ -126,7 +135,7 @@
         <div class="note">Ctrl (up) and <span id="altLabel">Alt</span> (down) work too</div>
       </div>
       <div class="pbox">
-        <div class="pname p2c">Player 2 &middot; Red</div>
+        <div class="pname" id="rightName">Player 2</div>
         <div class="where">Your paddle is on the <b>right</b> side</div>
         <div class="keys">
           <div class="k"><span class="key">&uarr;</span>&#9650; up</div>
@@ -146,7 +155,7 @@
     <h2 id="powerTitle" style="display:none">Power-ups</h2>
     <div class="powerlist" id="powerlist"></div>
     <div class="note" id="powerNote" style="display:none">Hit a power-up with the ball to grab it. Whoever hit the ball last gets it!</div>
-    <div class="note" id="macTip" style="display:none">Mac tip: use W and S for Player 1. Holding Ctrl while someone presses an arrow key can make a Mac switch desktops.</div>
+    <div class="note" id="macTip" style="display:none">Mac tip: use W and S on the left side. Holding Ctrl while someone presses an arrow key can make a Mac switch desktops.</div>
   </div>
 </div>
 
@@ -166,7 +175,9 @@
 <div class="overlay" id="over">
   <div class="panel themed">
     <div class="big" id="winText">Player 1 wins!</div>
+    <div class="cheer" id="cheerText"></div>
     <div class="final" id="finalScore">15 : 0</div>
+    <div class="consol" id="consolText"></div>
     <div class="row">
       <button class="btn" id="againBtn">Play again</button>
       <button class="btn ghost" id="menuBtn">Change game</button>
@@ -184,7 +195,20 @@ var W = 1000, H = 600, WIN_SCORE = 15;
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-var P1C = '#38bdf8', P2C = '#f472b6';
+var KIDS = {
+  lillian: { name: 'Lillian', neon: '#f472b6', rgb: '244,114,182', color: '#ec4899', badge: ['#f472b6', '#db2777'], label: 'Pink',
+    look: { shirt: '#ec4899', shirt2: '#be185d', skin: '#f5c89a', skinDark: '#dba578', hair: '#7a4a26', hairHi: '#a0673b', board: '#f9a8d4', shorts: '#6d28d9', emblem: 'unicorn', style: 'ponytail' },
+    cheer: 'You did it, Lillian! You are a superstar! \uD83E\uDD84', consol: 'Great game, Lillian! Better luck next time!' },
+  nolan: { name: 'Nolan', neon: '#38bdf8', rgb: '56,189,248', color: '#2563eb', badge: ['#3b82f6', '#1d4ed8'], label: 'Blue',
+    look: { shirt: '#2563eb', shirt2: '#1e40af', skin: '#f5c89a', skinDark: '#dba578', hair: '#6b4423', hairHi: '#8a5a32', board: '#60a5fa', shorts: '#1f2937', emblem: 'baseball', style: 'short' },
+    cheer: 'Home run, Nolan! You are a champion! \u26BE', consol: 'Great game, Nolan! Better luck next time!' }
+};
+var leftKid = 'lillian';
+try { if (localStorage.getItem('paddleBattleLeft') === 'nolan') leftKid = 'nolan'; } catch (e) {}
+function rightKid() { return leftKid === 'lillian' ? 'nolan' : 'lillian'; }
+var P1C = KIDS[leftKid].neon, P2C = KIDS[rightKid()].neon;
+var P1RGB = KIDS[leftKid].rgb, P2RGB = KIDS[rightKid()].rgb;
+function kidOf(p) { return KIDS[p.left ? leftKid : rightKid()]; }
 
 var MODES = [
   { id: 'classic', name: 'Old School', desc: 'Black and white, just like the arcade days.',
@@ -226,7 +250,7 @@ function padMul() { return PAD_SPEEDS[padSpeedIdx][1]; }
 
 // Player 1 is on the left, Player 2 is on the right
 function makePlayer(i) {
-  return { i: i, name: i === 0 ? 'Player 1' : 'Player 2', left: i === 0, y: H / 2, vy: 0, score: 0,
+  return { i: i, name: KIDS[i === 0 ? leftKid : rightKid()].name, left: i === 0, y: H / 2, vy: 0, score: 0,
     growT: 0, shrinkT: 0, freezeT: 0, bootsT: 0, shield: false, swing: 0, ready: false, walk: 0, sad: 0 };
 }
 var players = [makePlayer(0), makePlayer(1)];
@@ -433,6 +457,20 @@ function buildSeg(id, list, getIdx, setIdx) {
 buildSeg('ballSeg', BALL_SPEEDS, function () { return ballSpeedIdx; }, function (i) { ballSpeedIdx = i; });
 buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i) { padSpeedIdx = i; });
 buildSeg('rampSeg', RAMP, function () { return rampIdx; }, function (i) { rampIdx = i; });
+(function () {
+  var el = document.getElementById('sideSeg');
+  [['lillian', 'lil'], ['nolan', 'nol']].forEach(function (k) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = k[1]; b.setAttribute('data-kid', k[0]);
+    b.textContent = KIDS[k[0]].name;
+    b.addEventListener('click', function () {
+      initAudio(); leftKid = k[0];
+      try { localStorage.setItem('paddleBattleLeft', leftKid); } catch (e) {}
+      applySides(); sfx('wall');
+    });
+    el.appendChild(b);
+  });
+})();
 function onTap(id, fn) {
   document.getElementById(id).addEventListener('click', function (e) { e.preventDefault(); initAudio(); fn(); });
 }
@@ -458,14 +496,29 @@ function selectMode(i) {
   if (state === 'menu') sfx('wall');
 }
 
+function applySides() {
+  var L = KIDS[leftKid], R = KIDS[rightKid()];
+  players[0].name = L.name; players[1].name = R.name;
+  P1C = L.neon; P2C = R.neon; P1RGB = L.rgb; P2RGB = R.rgb;
+  var ln = document.getElementById('leftName'), rn = document.getElementById('rightName');
+  ln.textContent = L.name + ' \u00B7 ' + L.label; ln.style.color = L.neon;
+  rn.textContent = R.name + ' \u00B7 ' + R.label; rn.style.color = R.neon;
+  var btns = document.getElementById('sideSeg').children;
+  for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('sel', btns[j].getAttribute('data-kid') === leftKid);
+  var prevs = modesEl.querySelectorAll('canvas');
+  for (var k = 0; k < prevs.length; k++) drawPreview(prevs[k], MODES[k].id);
+  bgCache.key = '';
+  updateBars();
+}
 function updateBars() {
   var classic = cfg.id === 'classic';
-  document.getElementById('barLeft').innerHTML =
-    '<span class="who p1">' + (classic ? 'Player 1' : 'Player 1 (Blue)') + '</span>' +
-    '<span class="key">W</span><span class="key">S</span>';
-  document.getElementById('barRight').innerHTML =
-    '<span class="key">&uarr;</span><span class="key">&darr;</span>' +
-    '<span class="who p2">' + (classic ? 'Player 2' : 'Player 2 (Red)') + '</span>';
+  var L = KIDS[leftKid], R = KIDS[rightKid()];
+  function pill(k) {
+    var st = classic ? '' : (cfg.id === 'power' ? ' style="background:' + k.color + ';color:#fff"' : ' style="background:rgba(' + k.rgb + ',.18);color:' + k.neon + '"');
+    return '<span class="who"' + st + '>' + k.name + '</span>';
+  }
+  document.getElementById('barLeft').innerHTML = pill(L) + '<span class="key">W</span><span class="key">S</span>';
+  document.getElementById('barRight').innerHTML = '<span class="key">&uarr;</span><span class="key">&darr;</span>' + pill(R);
 }
 
 function show(id, on) { document.getElementById(id).classList.toggle('show', on); }
@@ -518,8 +571,8 @@ function point(scorer, ball) {
   flash = 1; shake = cfg.id === 'classic' ? 0 : 0.35;
   var ex = Math.max(10, Math.min(W - 10, ball.x));
   if (cfg.id === 'modern') bigExplosion(ex, ball.y, loser.i === 0 ? P1C : P2C);
-  else burst(ex, ball.y, scorer.i === 0 ? '#38bdf8' : '#f472b6', 30, 320);
-  if (cfg.id === 'power') popup(W / 2, H / 2 - 60, scorer.name + ' scores!', scorer.i === 0 ? '#60a5fa' : '#f87171', 34);
+  else burst(ex, ball.y, scorer.i === 0 ? P1C : P2C, 30, 320);
+  if (cfg.id === 'power') popup(W / 2, H / 2 - 60, scorer.name + ' scores!', kidOf(scorer).neon, 34);
   balls.splice(balls.indexOf(ball), 1);
   if (scorer.score >= WIN_SCORE) { gameOver(scorer); return; }
   if (balls.length === 0) {
@@ -536,7 +589,9 @@ function gameOver(winner) {
   burst(winner.left ? 160 : W - 160, H / 2, '#fde047', 80, 450);
   var other = players[1 - winner.i];
   document.getElementById('winText').textContent = winner.name + ' wins!';
-  document.getElementById('winText').style.color = cfg.id === 'classic' ? '#fff' : (winner.i === 0 ? '#3b82f6' : '#ef4444');
+  document.getElementById('winText').style.color = cfg.id === 'classic' ? '#fff' : kidOf(winner).color;
+  document.getElementById('cheerText').textContent = kidOf(winner).cheer;
+  document.getElementById('consolText').textContent = kidOf(other).consol;
   document.getElementById('finalScore').textContent = winner.score + ' to ' + other.score;
   setTimeout(function () { if (state === 'over') show('over', true); }, 900);
 }
@@ -565,7 +620,7 @@ function bigExplosion(x, y, color) {
   rings.push({ x: x, y: y, r: 10, life: 1.0, max: 1.0, color: color, speed: 900, width: 14 });
   rings.push({ x: x, y: y, r: 0, life: 1.4, max: 1.4, color: '#ffffff', speed: 520, width: 6 });
   rings.push({ x: x, y: y, r: 0, life: 1.8, max: 1.8, color: '#a78bfa', speed: 320, width: 4 });
-  flashColor = color === P1C ? '56,189,248' : '244,114,182';
+  flashColor = color === P1C ? P1RGB : P2RGB;
   shake = 0.7;
 }
 function popup(x, y, text, color, size) {
@@ -706,7 +761,7 @@ function update(dt) {
           b.x = p.left ? face + r : face - r;
           p.swing = 1;
           sfx('paddle', b.speed - cfg.speed * ballMul());
-          var col = pi === 0 ? '#38bdf8' : '#f472b6';
+          var col = pi === 0 ? P1C : P2C;
           if (cfg.id === 'power') {
             col = '#fde047';
             if (Math.random() < 0.6) popup(b.x + (p.left ? 40 : -40), b.y - 26, HIT_WORDS[Math.floor(Math.random() * HIT_WORDS.length)], '#fff', 20);
@@ -875,9 +930,9 @@ function buildModernBg(g) {
   }
   // glowing top and bottom rails
   g.save(); g.shadowBlur = 18;
-  [[3, 'rgba(56,189,248,0.8)'], [H - 3, 'rgba(244,114,182,0.8)']].forEach(function (rl) {
+  [[3, 'rgba(' + P1RGB + ',0.8)'], [H - 3, 'rgba(' + P2RGB + ',0.8)']].forEach(function (rl) {
     var lg = g.createLinearGradient(0, 0, W, 0);
-    lg.addColorStop(0, 'rgba(56,189,248,0.9)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.6)'); lg.addColorStop(1, 'rgba(244,114,182,0.9)');
+    lg.addColorStop(0, 'rgba(' + P1RGB + ',0.9)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.6)'); lg.addColorStop(1, 'rgba(' + P2RGB + ',0.9)');
     g.shadowColor = rl[1]; g.strokeStyle = lg; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, rl[0]); g.lineTo(W, rl[0]); g.stroke();
   });
@@ -917,7 +972,7 @@ function drawModern() {
   ctx.save();
   ctx.font = '900 150px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  [[players[0].score, W / 4, '56,189,248'], [players[1].score, W * 3 / 4, '244,114,182']].forEach(function (sc) {
+  [[players[0].score, W / 4, P1RGB], [players[1].score, W * 3 / 4, P2RGB]].forEach(function (sc) {
     ctx.fillStyle = 'rgba(' + sc[2] + ',0.10)'; ctx.fillText(sc[0], sc[1], H / 2);
     ctx.shadowColor = 'rgba(' + sc[2] + ',0.9)'; ctx.shadowBlur = 18;
     ctx.strokeStyle = 'rgba(' + sc[2] + ',0.55)'; ctx.lineWidth = 2.5; ctx.strokeText(sc[0], sc[1], H / 2);
@@ -929,7 +984,7 @@ function drawModern() {
   // light cast on the floor by paddles and balls
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   players.forEach(function (p) {
-    glowPool(lineX(p), p.y, 170 + p.swing * 60, p.i === 0 ? '56,189,248' : '244,114,182', 0.16 + p.swing * 0.15);
+    glowPool(lineX(p), p.y, 170 + p.swing * 60, p.i === 0 ? P1RGB : P2RGB, 0.16 + p.swing * 0.15);
   });
   balls.forEach(function (b) { glowPool(b.x, b.y, 110 + r * 3, '190,180,255', 0.14); });
   ctx.restore();
@@ -990,6 +1045,91 @@ var LOOK = [
   { shirt: '#dc2626', shirt2: '#991b1b', skinDark: '#a5682f', skin: '#c68642', hair: '#1f130a', board: '#f87171', shorts: '#374151' }
 ];
 // A little player standing behind a vertical board (the paddle) and pushing it toward the ball
+// ---------- Character details ----------
+function drawEmblem(kind, cx, cy, dir) {
+  ctx.save();
+  if (kind === 'unicorn') {
+    // rainbow mane
+    ['#a78bfa', '#f9a8d4', '#fde047'].forEach(function (c, i) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx - dir * (3 + i * 1.2), cy - 2 + i * 2.6, 2.3, 0, Math.PI * 2); ctx.fill();
+    });
+    // head and snout
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(cx, cy, 4, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + dir * 3.6, cy + 2, 2.8, 2.1, dir * 0.3, 0, Math.PI * 2); ctx.fill();
+    // ear
+    ctx.beginPath(); ctx.moveTo(cx - dir * 1, cy - 3); ctx.lineTo(cx - dir * 2.5, cy - 6.5); ctx.lineTo(cx + dir * 0.6, cy - 3.6); ctx.fill();
+    // golden horn
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.moveTo(cx + dir * 0.8, cy - 3.2); ctx.lineTo(cx + dir * 3.8, cy - 10); ctx.lineTo(cx + dir * 2.8, cy - 2.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b0764'; ctx.beginPath(); ctx.arc(cx + dir * 1.4, cy - 0.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(cx + dir * 4.6, cy + 2.6, 0.6, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'baseball') {
+    // bat on the diagonal
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#b07a43'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(cx - 6, cy + 8); ctx.lineTo(cx - 2, cy + 1); ctx.stroke();
+    ctx.strokeStyle = '#d4a373'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(cx - 2.5, cy + 2); ctx.lineTo(cx + 3.5, cy - 8); ctx.stroke();
+    ctx.fillStyle = '#7c4a1e'; ctx.beginPath(); ctx.arc(cx - 6.2, cy + 8.4, 1.3, 0, Math.PI * 2); ctx.fill();
+    // white baseball with red stitching
+    var bx = cx + 4, by = cy + 4;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(bx - 4.6, by, 3.4, -0.75, 0.75); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx + 4.6, by, 3.4, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
+    for (var t = -1; t <= 1; t++) {
+      ctx.beginPath(); ctx.moveTo(bx - 1.9, by + t * 1.5); ctx.lineTo(bx - 1, by + t * 1.5 - 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx + 1.9, by + t * 1.5); ctx.lineTo(bx + 1, by + t * 1.5 - 0.5); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawPonytail(L, hx, hy, dir, sway) {
+  var back = -dir;
+  ctx.save();
+  ctx.translate(hx + back * 10, hy - 6);
+  ctx.rotate(back * (0.5 + sway * 0.25));
+  var pg = ctx.createLinearGradient(0, 0, 0, 20);
+  pg.addColorStop(0, L.hairHi); pg.addColorStop(1, L.hair);
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.moveTo(-3, 0);
+  ctx.quadraticCurveTo(-7, 10, -1, 21);
+  ctx.quadraticCurveTo(2, 16, 4, 20);
+  ctx.quadraticCurveTo(7, 9, 3, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ec4899';
+  ctx.beginPath(); ctx.ellipse(0, 1, 4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawHairFront(L, hx, hy, dir) {
+  var hg = ctx.createLinearGradient(hx, hy - 13, hx, hy);
+  hg.addColorStop(0, L.hairHi); hg.addColorStop(1, L.hair);
+  ctx.fillStyle = hg;
+  if (L.style === 'ponytail') {
+    // smooth long hair pulled back, with side-swept bangs and hair down the back of the head
+    ctx.beginPath(); ctx.arc(hx, hy - 1, 12.8, Math.PI * 1.0, Math.PI * 2.0); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx - dir * 12.5, hy - 2);
+    ctx.quadraticCurveTo(hx - dir * 14, hy + 8, hx - dir * 9, hy + 11);
+    ctx.lineTo(hx - dir * 9, hy - 2); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx - 11, hy - 4);
+    ctx.quadraticCurveTo(hx + dir * 2, hy - 1, hx + dir * 11, hy - 6);
+    ctx.lineTo(hx + dir * 11, hy - 9); ctx.lineTo(hx - 11, hy - 9); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(hx - dir * 2, hy - 3, 9, Math.PI * 1.2, Math.PI * 1.6); ctx.stroke();
+  } else {
+    // short boy cut with a little messy fringe
+    ctx.beginPath(); ctx.arc(hx, hy - 2, 12.6, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    for (var f = -2; f <= 2; f++) {
+      ctx.beginPath(); ctx.arc(hx + f * 4.2 + dir * 1, hy - 7.5 + Math.abs(f) * 0.6, 3.1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(hx - dir * 11, hy - 3, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx + dir * 11, hy - 4, 1.8, 3, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
 var UPPER_ARM = 16, FOREARM = 16;
 // Simple two-bone reach: finds the elbow so the hand lands on the target (elbow bends down)
 function solveArm(sx, sy, tx, ty) {
@@ -1033,7 +1173,7 @@ function drawHand(arm, skin, toward) {
   ctx.beginPath(); ctx.moveTo(fx - toward * 2, arm.hy - 3); ctx.lineTo(fx - toward * 2, arm.hy + 3); ctx.stroke();
 }
 function drawPerson(p, mainBall) {
-  var L = LOOK[p.i];
+  var L = kidOf(p).look;
   var bx0 = lineX(p), len = paddleLen(p);
   var toward = p.left ? 1 : -1;
   var push = p.swing * 10 - (p.ready && p.swing === 0 ? 4 : 0);
@@ -1079,19 +1219,16 @@ function drawPerson(p, mainBall) {
   tg.addColorStop(0, L.shirt); tg.addColorStop(1, L.shirt2);
   ctx.fillStyle = tg;
   roundRect(ctx, px - 12, Y.sh - 4, 24, Y.hip - Y.sh + 6, 8); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(p.i + 1, px, (Y.sh + Y.hip) / 2);
+  drawEmblem(L.emblem, px, (Y.sh + Y.hip) / 2, toward);
   drawArm(nearArm, L.shirt, L.skin);
   // head
   var hx = px, hy = Y.head;
+  if (L.style === 'ponytail') drawPonytail(L, hx, hy, toward, moving ? Math.sin(p.walk) : Math.sin(time * 2) * 0.3);
   var hg = ctx.createRadialGradient(hx - 4, hy - 4, 2, hx, hy, 13);
   hg.addColorStop(0, '#ffffff33'); hg.addColorStop(0.15, L.skin); hg.addColorStop(1, L.skinDark);
   ctx.fillStyle = hg;
   ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = L.hair;
-  ctx.beginPath(); ctx.arc(hx, hy - 2, 12.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  if (p.i === 1) { ctx.beginPath(); ctx.arc(hx + 9, hy - 9, 5, 0, Math.PI * 2); ctx.fill(); }
+  drawHairFront(L, hx, hy, toward);
   // eyes follow the ball
   var tx = mainBall ? mainBall.x : W / 2, ty = mainBall ? mainBall.y : H / 2;
   var ea = Math.atan2(ty - hy, tx - hx);
@@ -1223,7 +1360,7 @@ function glossyOrb(x, y, r, col, em) {
 
 function drawPower() {
   ctx.drawImage(getBg('power'), 0, 0, W, H);
-  [[0, W / 2 - 62, '#3b82f6', '#1d4ed8'], [1, W / 2 + 62, '#ef4444', '#b91c1c']].forEach(function (s) {
+  [[0, W / 2 - 62, kidOf(players[0]).badge[0], kidOf(players[0]).badge[1]], [1, W / 2 + 62, kidOf(players[1]).badge[0], kidOf(players[1]).badge[1]]].forEach(function (s) {
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
     var bgr = ctx.createLinearGradient(0, 16, 0, 68);
     bgr.addColorStop(0, s[2]); bgr.addColorStop(1, s[3]);
@@ -1299,7 +1436,9 @@ function drawPower() {
 // ---------- Menu previews ----------
 function drawPreview(pc, id) {
   var c = pc.getContext('2d');
-  c.scale(2, 2);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, pc.width, pc.height);
+  c.setTransform(2, 0, 0, 2, 0, 0);
   var w = 150, h = 70;
   if (id === 'classic') {
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff';
@@ -1338,7 +1477,7 @@ function drawPreview(pc, id) {
     orb(92, 52, 8, '#22c55e', '➕');
     orb(100, 16, 6.5, '#eab308', '⚡');
     // little player
-    function kid(x, y, dir, shirt, skin, hair, board) {
+    function kid(x, y, dir, shirt, skin, hair, board, pony) {
       var bx = x + dir * 13;
       c.fillStyle = 'rgba(0,0,0,0.2)'; c.beginPath(); c.ellipse(x, y + 17, 7, 2, 0, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#1f2937'; c.lineWidth = 2.6; c.lineCap = 'round';
@@ -1347,14 +1486,16 @@ function drawPreview(pc, id) {
       c.strokeStyle = skin; c.lineWidth = 2.2;
       c.beginPath(); c.moveTo(x + dir * 4, y - 5); c.lineTo(x + dir * 7, y + 1); c.lineTo(bx - dir * 2, y - 3); c.stroke();
       c.beginPath(); c.moveTo(x + dir * 4, y - 3); c.lineTo(x + dir * 6, y + 5); c.lineTo(bx - dir * 2, y + 4); c.stroke();
+      if (pony) { c.fillStyle = hair; c.beginPath(); c.ellipse(x - dir * 6, y - 10, 2.2, 5, -dir * 0.5, 0, Math.PI * 2); c.fill(); }
       c.fillStyle = skin; c.beginPath(); c.arc(x, y - 12, 5.5, 0, Math.PI * 2); c.fill();
       c.fillStyle = hair; c.beginPath(); c.arc(x, y - 13, 5.8, Math.PI * 1.05, Math.PI * 1.95); c.fill();
       c.fillStyle = '#111'; c.beginPath(); c.arc(x + dir * 1.5 - 1.8, y - 12, 0.9, 0, 7); c.arc(x + dir * 1.5 + 1.8, y - 12, 0.9, 0, 7); c.fill();
       var bg = c.createLinearGradient(bx - 2.5, 0, bx + 2.5, 0); bg.addColorStop(0, '#fff'); bg.addColorStop(1, board);
       c.fillStyle = bg; roundRect(c, bx - 2.5, y - 16, 5, 30, 2.5); c.fill();
     }
-    kid(16, 36, 1, '#2563eb', '#f5c89a', '#4a2c12', '#3b82f6');
-    kid(w - 16, 30, -1, '#dc2626', '#c68642', '#1f130a', '#ef4444');
+    var KL = KIDS[leftKid].look, KR = KIDS[rightKid()].look;
+    kid(16, 36, 1, KL.shirt, KL.skin, KL.hair, KL.board, KL.style === 'ponytail');
+    kid(w - 16, 30, -1, KR.shirt, KR.skin, KR.hair, KR.board, KR.style === 'ponytail');
     // tennis ball with a motion trail heading for player 2
     for (var t = 1; t <= 5; t++) {
       c.fillStyle = 'rgba(255,255,255,' + (0.35 - t * 0.06) + ')';
@@ -1393,6 +1534,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+applySides();
 selectMode(0);
 resize();
 requestAnimationFrame(frame);
