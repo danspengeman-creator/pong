@@ -57,6 +57,14 @@
   .mode .name { font-size: 19px; font-weight: 900; margin: 8px 0 4px; }
   .mode .desc { font-size: 13px; opacity: .75; line-height: 1.3; }
   .mode canvas { margin: 8px auto 0; border-radius: 8px; }
+  .speeds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .srow { background: #1c1f2b; border-radius: 16px; padding: 10px 12px; }
+  .srow .slabel { font-weight: 900; font-size: 15px; margin-bottom: 8px; }
+  .seg { display: flex; gap: 6px; justify-content: center; }
+  .seg button { cursor: pointer; flex: 1; border: 2px solid transparent; border-radius: 10px; padding: 9px 4px; background: #2a2e3d; color: #fff;
+    font: inherit; font-weight: 800; font-size: 14px; }
+  .seg button.sel { background: #fde047; color: #111; border-color: #fde047; }
+  @media (max-width: 620px) { .speeds { grid-template-columns: 1fr; } }
   .players { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .pbox { border-radius: 16px; padding: 14px; background: #1c1f2b; }
   .pbox .pname { font-weight: 900; font-size: 18px; margin-bottom: 4px; }
@@ -125,6 +133,11 @@
         </div>
         <div class="note">The arrow keys. &larr; (up) and &rarr; (down) work too</div>
       </div>
+    </div>
+    <h2>3. Pick your speeds</h2>
+    <div class="speeds">
+      <div class="srow"><div class="slabel">&#9898; Ball speed</div><div class="seg" id="ballSeg"></div></div>
+      <div class="srow"><div class="slabel">&#9646; Paddle speed</div><div class="seg" id="padSeg"></div></div>
     </div>
     <button class="btn" id="startBtn">START</button>
     <div class="hint">Tap a game, then tap START (or press Space). Press <b>P</b> to pause. Press <b>M</b> to mute.</div>
@@ -201,6 +214,16 @@ var giantT = 0, fastT = 0, itemT = 5, flash = 0, shake = 0;
 var keys = {};
 var touches = {}; // player index -> target y
 var muted = false;
+var BALL_SPEEDS = [['Slow', 0.65], ['Normal', 1], ['Fast', 1.3], ['Super', 1.6]];
+var PAD_SPEEDS = [['Slow', 0.7], ['Normal', 1], ['Fast', 1.35]];
+var ballSpeedIdx = 1, padSpeedIdx = 1;
+try {
+  var saved = JSON.parse(localStorage.getItem('paddleBattleSpeeds') || '{}');
+  if (saved.ball >= 0 && saved.ball < BALL_SPEEDS.length) ballSpeedIdx = saved.ball;
+  if (saved.pad >= 0 && saved.pad < PAD_SPEEDS.length) padSpeedIdx = saved.pad;
+} catch (e) {}
+function ballMul() { return BALL_SPEEDS[ballSpeedIdx][1]; }
+function padMul() { return PAD_SPEEDS[padSpeedIdx][1]; }
 
 // Player 1 is on the left, Player 2 is on the right
 function makePlayer(i) {
@@ -351,7 +374,7 @@ MODES.forEach(function (m, i) {
   b.type = 'button';
   b.innerHTML = '<span class="num">' + (i + 1) + '</span><div class="name">' + m.name + '</div><div class="desc">' + m.desc + '</div>';
   var pc = document.createElement('canvas');
-  pc.width = 150; pc.height = 90; pc.style.width = '150px'; pc.style.height = '90px';
+  pc.width = 150; pc.height = 70; pc.style.width = '150px'; pc.style.height = '70px';
   b.appendChild(pc);
   drawPreview(pc, m.id);
   b.addEventListener('click', function () { initAudio(); selectMode(i); });
@@ -369,6 +392,24 @@ if (isMac) {
   document.getElementById('altLabel').textContent = 'Option';
   document.getElementById('macTip').style.display = 'block';
 }
+function buildSeg(id, list, getIdx, setIdx) {
+  var el = document.getElementById(id);
+  list.forEach(function (opt, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = opt[0];
+    b.addEventListener('click', function () {
+      initAudio(); setIdx(i);
+      for (var j = 0; j < el.children.length; j++) el.children[j].classList.toggle('sel', j === i);
+      try { localStorage.setItem('paddleBattleSpeeds', JSON.stringify({ ball: ballSpeedIdx, pad: padSpeedIdx })); } catch (e) {}
+      sfx('wall');
+    });
+    if (i === getIdx()) b.classList.add('sel');
+    el.appendChild(b);
+  });
+}
+buildSeg('ballSeg', BALL_SPEEDS, function () { return ballSpeedIdx; }, function (i) { ballSpeedIdx = i; });
+buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i) { padSpeedIdx = i; });
 function onTap(id, fn) {
   document.getElementById(id).addEventListener('click', function (e) { e.preventDefault(); initAudio(); fn(); });
 }
@@ -442,7 +483,7 @@ function resumeGame() {
 }
 function launchBall() {
   var ang = rand(10, 35) * Math.PI / 180 * (Math.random() < 0.5 ? -1 : 1);
-  var s = cfg.speed;
+  var s = cfg.speed * ballMul();
   balls.push({ x: W / 2, y: H / 2, vx: Math.cos(ang) * s * serveDir, vy: Math.sin(ang) * s, speed: s, trail: [] });
   state = 'play';
 }
@@ -535,7 +576,7 @@ function update(dt) {
       if (keys.ArrowUp || keys.ArrowLeft) dir -= 1;
       if (keys.ArrowDown || keys.ArrowRight) dir += 1;
     }
-    var spd = cfg.paddleSpeed * (p.freezeT > 0 ? 0.4 : 1);
+    var spd = cfg.paddleSpeed * padMul() * (p.freezeT > 0 ? 0.4 : 1);
     var len = paddleLen(p);
     var oldY = p.y;
     if (state !== 'over') {
@@ -619,13 +660,13 @@ function update(dt) {
           var off = (b.y - p.y) / (len / 2 + r);
           off = Math.max(-1, Math.min(1, off));
           var ang = off * 55 * Math.PI / 180;
-          b.speed = Math.min(cfg.maxSpeed, b.speed * cfg.speedUp);
+          b.speed = Math.min(cfg.maxSpeed * ballMul(), b.speed * cfg.speedUp);
           b.vx = Math.cos(ang) * b.speed * (p.left ? 1 : -1);
           b.vy = Math.sin(ang) * b.speed;
           if (cfg.id === 'modern') b.vy += p.vy * 0.15;
           b.x = p.left ? face + r : face - r;
           p.swing = 1;
-          sfx('paddle', b.speed - cfg.speed);
+          sfx('paddle', b.speed - cfg.speed * ballMul());
           var col = pi === 0 ? '#38bdf8' : '#f472b6';
           if (cfg.id === 'power') {
             col = '#fde047';
@@ -1004,7 +1045,7 @@ function drawPreview(pc, id) {
     for (var s = 0; s < 8; s++) { c.fillStyle = s % 2 ? '#3d9a4a' : '#45a853'; c.fillRect(s * w / 8, 0, w / 8, h); }
     c.font = '16px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = '#a855f7'; c.beginPath(); c.arc(80, 24, 11, 0, Math.PI * 2); c.fill(); c.fillText('✨', 80, 25);
-    c.fillStyle = '#22c55e'; c.beginPath(); c.arc(96, 66, 11, 0, Math.PI * 2); c.fill(); c.fillText('➕', 96, 67);
+    c.fillStyle = '#22c55e'; c.beginPath(); c.arc(100, 54, 11, 0, Math.PI * 2); c.fill(); c.fillText('➕', 100, 55);
     c.fillStyle = '#2563eb'; roundRect(c, 10, 42, 12, 16, 4); c.fill();
     c.fillStyle = '#f5c89a'; c.beginPath(); c.arc(16, 37, 6, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#60a5fa'; roundRect(c, 30, 30, 6, 36, 3); c.fill();
