@@ -180,7 +180,6 @@
     <h2>4. Single game or Tournament</h2>
     <div class="speeds">
       <div class="srow wide"><div class="slabel">&#127942; Game type</div><div class="seg" id="tourSeg"></div></div>
-      <div class="srow wide" id="pointsRow" style="display:none"><div class="slabel">Points to win each game</div><div class="seg" id="pointsSeg"></div></div>
     </div>
     <button class="btn" id="startBtn">START</button>
     <div class="hint">Tap a game, then tap START (or press Space). Press <b>P</b> to pause. Press <b>M</b> to mute.</div>
@@ -676,18 +675,16 @@ buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i)
 buildSeg('rampSeg', RAMP, function () { return rampIdx; }, function (i) { rampIdx = i; updateSpeedNow(); });
 updateSpeedNow();
 var TOUR = [['Single game', false], ['Tournament: Best of 3', true]];
-var POINTS = [['First to 7', 7], ['First to 11', 11], ['First to 15', 15]];
-var tourIdx = 0, pointsIdx = 0;
+var TOUR_POINTS = 7; // Tournament games are always first to 7
+var tourIdx = 0;
 var tour = { on: false, wins: [0, 0], game: 1, done: false, log: [] };
 function updateSub() {
   var t = TOUR[tourIdx][1];
-  document.getElementById('pointsRow').style.display = t ? 'block' : 'none';
   document.getElementById('subText').textContent = t
-    ? 'Tournament! Win 2 games out of 3. Each game is first to ' + POINTS[pointsIdx][1] + '.'
+    ? 'Tournament! Win 2 games out of 3. Each game is first to ' + TOUR_POINTS + '.'
     : 'Two players. One ball. First to 15 wins!';
 }
 buildSeg('tourSeg', TOUR, function () { return tourIdx; }, function (i) { tourIdx = i; updateSub(); });
-buildSeg('pointsSeg', POINTS, function () { return pointsIdx; }, function (i) { pointsIdx = i; updateSub(); });
 (function () {
   var el = document.getElementById('sideSeg');
   [['lillian', 'lil'], ['nolan', 'nol']].forEach(function (k) {
@@ -856,7 +853,7 @@ function startGame(cont) {
     tour.on = TOUR[tourIdx][1]; tour.wins = [0, 0]; tour.game = 1; tour.done = false; tour.log = [];
     resolveChars(); applyChars(); applySides();
   }
-  winScore = tour.on ? POINTS[pointsIdx][1] : 15;
+  winScore = tour.on ? TOUR_POINTS : 15;
   updateBars();
   resetField();
   players[0].score = 0; players[1].score = 0;
