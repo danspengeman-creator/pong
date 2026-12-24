@@ -107,6 +107,21 @@
   body.classic .panel.themed .btn.ghost { background: #000; color: #fff; border: 2px solid #fff; }
   body.power .panel.themed { background: #fff7e6; color: #2b1d0e; border: 5px solid #f59e0b; }
   body.power .panel.themed .btn.ghost { background: #e5e7eb; color: #111; box-shadow: 0 5px 0 #9ca3af; }
+  .charrow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px 12px; }
+  .charrow .slabel { margin: 0; }
+  .charsum { font-weight: 800; font-size: 15px; }
+  .btn.sm { font-size: 16px; padding: 9px 20px; margin-top: 0; }
+  .pips { color: #fde047; font-size: 14px; letter-spacing: 2px; }
+  .ccols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .ccol { background: #1c1f2b; border-radius: 16px; padding: 10px; }
+  .ccol .chead { font-weight: 900; font-size: 18px; margin-bottom: 8px; }
+  .cgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cc { cursor: pointer; border: 3px solid transparent; border-radius: 14px; background: #2a2e3d; color: #fff; font: inherit; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .cc canvas { width: 64px; height: 64px; }
+  .cc .cn { font-weight: 800; font-size: 13px; }
+  .cc.sel { border-color: #fde047; background: #3a3f55; }
+  .cc.taken { opacity: .3; cursor: not-allowed; }
+  @media (max-width: 620px) { .ccols { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body class="classic">
@@ -119,11 +134,12 @@
 <div class="overlay show" id="menu">
   <div class="panel">
     <h1>PADDLE BATTLE</h1>
-    <div class="sub">Two players. One ball. First to 15 wins!</div>
+    <div class="sub" id="subText">Two players. One ball. First to 15 wins!</div>
     <h2>1. Pick a game</h2>
     <div class="modes" id="modes"></div>
     <h2>2. Pick sides and find your keys</h2>
     <div class="srow sidepick"><div class="slabel">Who is on the left?</div><div class="seg" id="sideSeg"></div></div>
+    <div class="srow wide charrow"><div class="slabel">&#127917; Characters</div><div class="charsum" id="charSummary"></div><button class="btn sm" id="charBtn" type="button">Choose characters</button></div>
     <div class="players">
       <div class="pbox">
         <div class="pname" id="leftName">Player 1</div>
@@ -150,12 +166,31 @@
       <div class="srow"><div class="slabel">&#9646; Paddle speed</div><div class="seg" id="padSeg"></div></div>
       <div class="srow wide"><div class="slabel">&#128200; When the ball is hit</div><div class="seg" id="rampSeg"></div></div>
     </div>
+    <h2>4. Single game or Tournament</h2>
+    <div class="speeds">
+      <div class="srow wide"><div class="slabel">&#127942; Game type</div><div class="seg" id="tourSeg"></div></div>
+      <div class="srow wide" id="pointsRow" style="display:none"><div class="slabel">Points to win each game</div><div class="seg" id="pointsSeg"></div></div>
+    </div>
     <button class="btn" id="startBtn">START</button>
     <div class="hint">Tap a game, then tap START (or press Space). Press <b>P</b> to pause. Press <b>M</b> to mute.</div>
     <h2 id="powerTitle" style="display:none">Power-ups</h2>
     <div class="powerlist" id="powerlist"></div>
     <div class="note" id="powerNote" style="display:none">Hit a power-up with the ball to grab it. Whoever hit the ball last gets it!</div>
     <div class="note" id="macTip" style="display:none">Mac tip: use W and S on the left side. Holding Ctrl while someone presses an arrow key can make a Mac switch desktops.</div>
+  </div>
+</div>
+
+<!-- CHARACTERS -->
+<div class="overlay" id="chars">
+  <div class="panel">
+    <div class="big" style="font-size:clamp(26px,5vw,40px)">Choose your characters</div>
+    <div class="sub">Tap a character. Each one has its own victory song. Pick Random to be surprised!</div>
+    <div class="ccols">
+      <div class="ccol"><div class="chead" id="chead_lillian"></div><div class="cgrid" id="cgrid_lillian"></div></div>
+      <div class="ccol"><div class="chead" id="chead_nolan"></div><div class="cgrid" id="cgrid_nolan"></div></div>
+    </div>
+    <button class="btn" id="charsDone" type="button">DONE</button>
+    <div class="hint">Tap DONE (or press Space) to go back</div>
   </div>
 </div>
 
@@ -178,11 +213,14 @@
     <div class="cheer" id="cheerText"></div>
     <div class="final" id="finalScore">15 : 0</div>
     <div class="consol" id="consolText"></div>
+    <div class="note" id="gamesLine"></div>
+    <div class="note" id="songLine"></div>
     <div class="row">
       <button class="btn" id="againBtn">Play again</button>
+      <button class="btn ghost" id="songBtn">&#9834; Play song again</button>
       <button class="btn ghost" id="menuBtn">Change game</button>
     </div>
-    <div class="hint">Tap a button, or Space = play again and Esc = change game</div>
+    <div class="hint" id="overHint">Tap a button, or Space = play again and Esc = change game</div>
   </div>
 </div>
 
@@ -191,18 +229,80 @@
 'use strict';
 
 // ---------- Setup ----------
-var W = 1000, H = 600, WIN_SCORE = 15;
+var W = 1000, H = 600, winScore = 15;
 var canvas = document.getElementById('game');
 var ctx = canvas.getContext('2d');
 var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-var KIDS = {
-  lillian: { name: 'Lillian', neon: '#f472b6', rgb: '244,114,182', color: '#ec4899', badge: ['#f472b6', '#db2777'], label: 'Pink',
+var KIDS = { lillian: { name: 'Lillian' }, nolan: { name: 'Nolan' } };
+var KID_KEYS = ['lillian', 'nolan'];
+// Every character has a look, a color and its own victory song (notes like C5:1 mean note and beats, R is a rest)
+var CHARS = {
+  unicorn: { name: 'Unicorn', emoji: '\uD83E\uDD84', neon: '#f472b6', rgb: '244,114,182', color: '#ec4899', badge: ['#f472b6', '#db2777'], label: 'Pink',
     look: { shirt: '#ec4899', shirt2: '#be185d', skin: '#f5c89a', skinDark: '#dba578', hair: '#7a4a26', hairHi: '#a0673b', board: '#f9a8d4', shorts: '#6d28d9', emblem: 'unicorn', style: 'ponytail' },
-    cheer: 'You did it, Lillian! You are a superstar! \uD83E\uDD84', consol: 'Great game, Lillian! Better luck next time!' },
-  nolan: { name: 'Nolan', neon: '#38bdf8', rgb: '56,189,248', color: '#2563eb', badge: ['#3b82f6', '#1d4ed8'], label: 'Blue',
+    cheer: function (n) { return 'You did it, ' + n + '! You are a superstar! \uD83E\uDD84'; },
+    song: { w: 'triangle', t: 0.16, m: 'E5:1 G5:1 A5:1 C6:1 B5:1 G5:1 A5:1 E6:2 D6:1 C6:1 A5:1 G5:1 E6:1 G6:1 C7:3', b: 'C3:4 A2:4 F3:4 G3:2 C3:4' } },
+  slugger: { name: 'Slugger', emoji: '\u26BE', neon: '#38bdf8', rgb: '56,189,248', color: '#2563eb', badge: ['#3b82f6', '#1d4ed8'], label: 'Blue',
     look: { shirt: '#2563eb', shirt2: '#1e40af', skin: '#f5c89a', skinDark: '#dba578', hair: '#6b4423', hairHi: '#8a5a32', board: '#60a5fa', shorts: '#1f2937', emblem: 'baseball', style: 'short' },
-    cheer: 'Home run, Nolan! You are a champion! \u26BE', consol: 'Great game, Nolan! Better luck next time!' }
+    cheer: function (n) { return 'Home run, ' + n + '! You are a champion! \u26BE'; },
+    song: { w: 'sawtooth', t: 0.17, m: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:4 R:1 A5:1 G5:1 E5:1 C5:1 G4:1 C5:3', b: 'C3:2 C3:2 G2:2 G2:2 C3:2 G2:2 C3:4' } },
+  astro: { name: 'Astronaut', emoji: '\uD83D\uDE80', neon: '#fb923c', rgb: '251,146,60', color: '#ea580c', badge: ['#fb923c', '#c2410c'], label: 'Orange',
+    look: { shirt: '#f97316', shirt2: '#c2410c', skin: '#f5c89a', skinDark: '#dba578', hair: '#5b3a1e', hairHi: '#7c5230', board: '#fdba74', shorts: '#334155', emblem: 'star', style: 'short' },
+    cheer: function (n) { return 'Blast off, ' + n + '! You are out of this world! \uD83D\uDE80'; },
+    song: { w: 'sine', t: 0.2, m: 'C5:1 G5:1 C6:1 E6:2 D6:1 G5:1 D6:1 G6:2 C6:1 E6:1 G6:1 C7:4', b: 'C3:4 G2:4 D3:4 C3:4' } },
+  ninja: { name: 'Ninja', emoji: '\uD83E\uDD77', neon: '#4ade80', rgb: '74,222,128', color: '#16a34a', badge: ['#4ade80', '#15803d'], label: 'Green',
+    look: { shirt: '#15803d', shirt2: '#14532d', skin: '#e8b88a', skinDark: '#c99468', hair: '#1a1a1a', hairHi: '#374151', board: '#4ade80', shorts: '#111827', emblem: 'shuriken', style: 'short' },
+    cheer: function (n) { return 'Ninja moves, ' + n + '! Nobody can catch you! \uD83E\uDD77'; },
+    song: { w: 'square', t: 0.13, m: 'A4:1 C5:1 D5:1 E5:2 R:0.5 E5:0.5 G5:1 E5:1 D5:1 C5:1 A4:3 A5:2', b: 'A2:2 A2:2 E3:2 E3:2 A2:4' } },
+  wizard: { name: 'Wizard', emoji: '\uD83E\uDDD9', neon: '#a78bfa', rgb: '167,139,250', color: '#7c3aed', badge: ['#a78bfa', '#6d28d9'], label: 'Purple',
+    look: { shirt: '#7c3aed', shirt2: '#5b21b6', skin: '#f5c89a', skinDark: '#dba578', hair: '#cbd5e1', hairHi: '#f1f5f9', board: '#c4b5fd', shorts: '#312e81', emblem: 'moon', style: 'ponytail' },
+    cheer: function (n) { return 'Magic! ' + n + ' wins with a spell! \uD83E\uDDD9'; },
+    song: { w: 'triangle', t: 0.2, m: 'D5:1 F5:1 A5:1 D6:2 C6:1 A5:1 F5:1 G5:1 A5:1 D6:1 F6:1 A6:4', b: 'D3:4 Bb2:4 G2:4 A2:4' } },
+  dino: { name: 'Dino', emoji: '\uD83E\uDD96', neon: '#facc15', rgb: '250,204,21', color: '#ca8a04', badge: ['#facc15', '#a16207'], label: 'Yellow',
+    look: { shirt: '#eab308', shirt2: '#a16207', skin: '#86efac', skinDark: '#4ade80', hair: '#166534', hairHi: '#22c55e', board: '#fde047', shorts: '#365314', emblem: 'egg', style: 'short' },
+    cheer: function (n) { return 'ROAR! ' + n + ' is the king of the dinos! \uD83E\uDD96'; },
+    song: { w: 'square', t: 0.18, m: 'C4:1 C4:1 G4:1 C5:2 R:0.5 G4:0.5 Bb4:1 C5:1 G4:1 E4:1 C4:4', b: 'C2:2 C2:2 G2:2 C2:2 F2:2 G2:2 C2:4' } },
+  robot: { name: 'Robot', emoji: '\uD83E\uDD16', neon: '#cbd5e1', rgb: '203,213,225', color: '#64748b', badge: ['#94a3b8', '#475569'], label: 'Silver',
+    look: { shirt: '#94a3b8', shirt2: '#475569', skin: '#cbd5e1', skinDark: '#94a3b8', hair: '#334155', hairHi: '#64748b', board: '#e2e8f0', shorts: '#1e293b', emblem: 'robot', style: 'short' },
+    cheer: function (n) { return 'Beep boop! ' + n + ' computes a win! \uD83E\uDD16'; },
+    song: { w: 'square', t: 0.1, m: 'C5:1 E5:1 G5:1 C6:1 G5:1 C6:1 E6:1 G6:1 E6:1 G6:1 C7:1 R:1 C7:3', b: 'C3:2 G3:2 C3:2 G3:2 C3:2 G3:2 C3:2' } },
+  pirate: { name: 'Pirate', emoji: '\u2620\uFE0F', neon: '#f87171', rgb: '248,113,113', color: '#dc2626', badge: ['#f87171', '#b91c1c'], label: 'Red',
+    look: { shirt: '#dc2626', shirt2: '#991b1b', skin: '#e9b98e', skinDark: '#c4915f', hair: '#292524', hairHi: '#44403c', board: '#fca5a5', shorts: '#1c1917', emblem: 'skull', style: 'ponytail' },
+    cheer: function (n) { return 'Arrr, ' + n + '! You win the treasure! \u2620\uFE0F'; },
+    song: { w: 'sawtooth', t: 0.22, m: 'D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 B4:2 A4:1 G4:1 A4:1 B4:1 D5:2 R:1 B4:1 D5:1 G5:3', b: 'G2:3 G2:3 D3:3 D3:3 G2:3 D3:3 G2:3' } }
 };
+var CHAR_ORDER = ['unicorn', 'slugger', 'astro', 'ninja', 'wizard', 'dino', 'robot', 'pirate'];
+// What each kid picked ('random' allowed) and the character that is actually used right now
+var picks = { lillian: 'unicorn', nolan: 'slugger' };
+var resolved = { lillian: 'unicorn', nolan: 'slugger' };
+try {
+  var savedPicks = JSON.parse(localStorage.getItem('paddleBattleChars') || 'null');
+  if (savedPicks) KID_KEYS.forEach(function (k) { if (savedPicks[k] === 'random' || CHARS[savedPicks[k]]) picks[k] = savedPicks[k]; });
+  if (picks.lillian !== 'random' && picks.lillian === picks.nolan) picks.nolan = picks.lillian === 'slugger' ? 'unicorn' : 'slugger';
+} catch (e) {}
+function savePicks() { try { localStorage.setItem('paddleBattleChars', JSON.stringify(picks)); } catch (e) {} }
+// Specific picks win first, then each Random picks something the other kid does not have
+function resolveChars() {
+  var taken = {};
+  KID_KEYS.forEach(function (k) { if (picks[k] !== 'random') { resolved[k] = picks[k]; taken[picks[k]] = true; } });
+  KID_KEYS.forEach(function (k) {
+    if (picks[k] === 'random') {
+      var pool = CHAR_ORDER.filter(function (id) { return !taken[id]; });
+      resolved[k] = pool[Math.floor(Math.random() * pool.length)];
+      taken[resolved[k]] = true;
+    }
+  });
+}
+function applyChars() {
+  KID_KEYS.forEach(function (k) {
+    var c = CHARS[resolved[k]], kid = KIDS[k];
+    kid.charId = resolved[k]; kid.charName = c.name; kid.emoji = c.emoji;
+    kid.neon = c.neon; kid.rgb = c.rgb; kid.color = c.color; kid.badge = c.badge; kid.label = c.label; kid.look = c.look;
+    kid.cheer = c.cheer(kid.name);
+    kid.consol = 'Great game, ' + kid.name + '! Better luck next time!';
+  });
+}
+resolveChars();
+applyChars();
 var leftKid = 'lillian';
 try { if (localStorage.getItem('paddleBattleLeft') === 'nolan') leftKid = 'nolan'; } catch (e) {}
 function rightKid() { return leftKid === 'lillian' ? 'nolan' : 'lillian'; }
@@ -315,6 +415,43 @@ function boom() {
   n.buffer = buf; ng.gain.setValueAtTime(0.35, t0);
   n.connect(f); f.connect(ng); ng.connect(audio.destination); n.start(t0);
 }
+var songBus = null;
+var NOTE_SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function noteFreq(n) {
+  var m = /^([A-G])(#|b)?(\d)$/.exec(n);
+  if (!m) return 0;
+  var midi = 12 * (parseInt(m[3], 10) + 1) + NOTE_SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+function stopSong() {
+  if (!songBus) return;
+  try { songBus.gain.cancelScheduledValues(0); songBus.gain.value = 0; songBus.disconnect(); } catch (e) {}
+  songBus = null;
+}
+function playSong(id) {
+  if (!audio || muted || !CHARS[id]) return;
+  stopSong();
+  var s = CHARS[id].song;
+  songBus = audio.createGain(); songBus.gain.value = 1; songBus.connect(audio.destination);
+  var start = audio.currentTime + 0.08;
+  var rough = s.w === 'square' || s.w === 'sawtooth';
+  [[s.m, s.w, rough ? 0.08 : 0.17], [s.b, 'triangle', 0.2]].forEach(function (tr) {
+    var t = start;
+    tr[0].split(' ').forEach(function (tok) {
+      var parts = tok.split(':'), dur = (parseFloat(parts[1]) || 1) * s.t;
+      var f = parts[0] === 'R' ? 0 : noteFreq(parts[0]);
+      if (f) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.type = tr[1]; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(tr[2], t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+        o.connect(g); g.connect(songBus); o.start(t); o.stop(t + dur);
+      }
+      t += dur;
+    });
+  });
+}
 function sfx(name, extra) {
   var m = cfg.id;
   if (name === 'paddle') {
@@ -375,6 +512,10 @@ window.addEventListener('blur', function () {
 });
 
 function handlePress(code) {
+  if (charsOpen) {
+    if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter' || code === 'Escape') closeChars();
+    return;
+  }
   if (state === 'menu') {
     if (code === 'ArrowRight' || code === 'ArrowDown') selectMode((modeIdx + 1) % 3);
     else if (code === 'ArrowLeft' || code === 'ArrowUp') selectMode((modeIdx + 2) % 3);
@@ -387,7 +528,7 @@ function handlePress(code) {
     else if (code === 'Escape') toMenu();
   } else if (state === 'over') {
     if (overLock > 0) return;
-    if (code === 'Space' || code === 'Enter') startGame();
+    if (code === 'Space' || code === 'Enter') againAction();
     else if (code === 'Escape') toMenu();
   } else {
     if (code === 'KeyP' || code === 'Escape') pauseGame();
@@ -457,6 +598,19 @@ function buildSeg(id, list, getIdx, setIdx) {
 buildSeg('ballSeg', BALL_SPEEDS, function () { return ballSpeedIdx; }, function (i) { ballSpeedIdx = i; });
 buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i) { padSpeedIdx = i; });
 buildSeg('rampSeg', RAMP, function () { return rampIdx; }, function (i) { rampIdx = i; });
+var TOUR = [['Single game', false], ['Tournament: Best of 3', true]];
+var POINTS = [['First to 7', 7], ['First to 11', 11], ['First to 15', 15]];
+var tourIdx = 0, pointsIdx = 0;
+var tour = { on: false, wins: [0, 0], game: 1, done: false, log: [] };
+function updateSub() {
+  var t = TOUR[tourIdx][1];
+  document.getElementById('pointsRow').style.display = t ? 'block' : 'none';
+  document.getElementById('subText').textContent = t
+    ? 'Tournament! Win 2 games out of 3. Each game is first to ' + POINTS[pointsIdx][1] + '.'
+    : 'Two players. One ball. First to 15 wins!';
+}
+buildSeg('tourSeg', TOUR, function () { return tourIdx; }, function (i) { tourIdx = i; updateSub(); });
+buildSeg('pointsSeg', POINTS, function () { return pointsIdx; }, function (i) { pointsIdx = i; updateSub(); });
 (function () {
   var el = document.getElementById('sideSeg');
   [['lillian', 'lil'], ['nolan', 'nol']].forEach(function (k) {
@@ -477,7 +631,10 @@ function onTap(id, fn) {
 onTap('startBtn', startGame);
 onTap('resumeBtn', resumeGame);
 onTap('quitBtn', toMenu);
-onTap('againBtn', function () { if (overLock <= 0) startGame(); });
+onTap('againBtn', function () { if (overLock <= 0) againAction(); });
+onTap('songBtn', function () { if (lastWinChar) playSong(lastWinChar); });
+onTap('charBtn', openChars);
+onTap('charsDone', closeChars);
 onTap('menuBtn', toMenu);
 onTap('pauseBtn', function () { if (state === 'pause') resumeGame(); else pauseGame(); });
 
@@ -501,8 +658,9 @@ function applySides() {
   players[0].name = L.name; players[1].name = R.name;
   P1C = L.neon; P2C = R.neon; P1RGB = L.rgb; P2RGB = R.rgb;
   var ln = document.getElementById('leftName'), rn = document.getElementById('rightName');
-  ln.textContent = L.name + ' \u00B7 ' + L.label; ln.style.color = L.neon;
-  rn.textContent = R.name + ' \u00B7 ' + R.label; rn.style.color = R.neon;
+  ln.textContent = L.name + ' \u00B7 ' + (picks[leftKid] === 'random' ? 'Random' : L.label); ln.style.color = L.neon;
+  rn.textContent = R.name + ' \u00B7 ' + (picks[rightKid()] === 'random' ? 'Random' : R.label); rn.style.color = R.neon;
+  updateCharSummary();
   var btns = document.getElementById('sideSeg').children;
   for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('sel', btns[j].getAttribute('data-kid') === leftKid);
   var prevs = modesEl.querySelectorAll('canvas');
@@ -515,13 +673,93 @@ function updateBars() {
   var L = KIDS[leftKid], R = KIDS[rightKid()];
   function pill(k) {
     var st = classic ? '' : (cfg.id === 'power' ? ' style="background:' + k.color + ';color:#fff"' : ' style="background:rgba(' + k.rgb + ',.18);color:' + k.neon + '"');
-    return '<span class="who"' + st + '>' + k.name + '</span>';
+    return '<span class="who"' + st + '>' + (classic ? '' : k.emoji + ' ') + k.name + '</span>';
   }
-  document.getElementById('barLeft').innerHTML = pill(L) + '<span class="key">W</span><span class="key">S</span>';
-  document.getElementById('barRight').innerHTML = '<span class="key">&uarr;</span><span class="key">&darr;</span>' + pill(R);
+  function pips(w) {
+    if (!tour.on) return '';
+    return '<span class="pips" title="Games won">' + (w >= 1 ? '\u25CF' : '\u25CB') + (w >= 2 ? '\u25CF' : '\u25CB') + '</span>';
+  }
+  document.getElementById('barLeft').innerHTML = pill(L) + pips(tour.wins[0]) + '<span class="key">W</span><span class="key">S</span>';
+  document.getElementById('barRight').innerHTML = '<span class="key">&uarr;</span><span class="key">&darr;</span>' + pips(tour.wins[1]) + pill(R);
 }
 
 function show(id, on) { document.getElementById(id).classList.toggle('show', on); }
+
+// ---------- Character select ----------
+var charsOpen = false, lastWinChar = null;
+function drawPortrait(pc, id) {
+  var c = pc.getContext('2d');
+  var saved = ctx; ctx = c; // the character helpers draw on the shared context
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, pc.width, pc.height);
+  var sc = pc.width / 64;
+  c.setTransform(sc, 0, 0, sc, 0, 0);
+  if (id === 'random') {
+    var rg = c.createLinearGradient(0, 0, 64, 64);
+    rg.addColorStop(0, '#6366f1'); rg.addColorStop(1, '#ec4899');
+    c.fillStyle = rg; c.beginPath(); c.arc(32, 32, 28, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.font = '900 34px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('?', 32, 34);
+  } else {
+    var ch = CHARS[id], L = ch.look;
+    var bg = c.createRadialGradient(32, 28, 4, 32, 32, 34);
+    bg.addColorStop(0, 'rgba(' + ch.rgb + ',0.55)'); bg.addColorStop(1, 'rgba(' + ch.rgb + ',0.08)');
+    c.fillStyle = bg; c.beginPath(); c.arc(32, 32, 31, 0, Math.PI * 2); c.fill();
+    c.save(); c.beginPath(); c.arc(32, 32, 31, 0, Math.PI * 2); c.clip();
+    var tg = c.createLinearGradient(18, 0, 46, 0);
+    tg.addColorStop(0, L.shirt); tg.addColorStop(1, L.shirt2);
+    c.fillStyle = tg; roundRect(c, 17, 43, 30, 30, 10); c.fill();
+    drawEmblem(L.emblem, 32, 55, 1);
+    if (L.style === 'ponytail') drawPonytail(L, 32, 29, 1, 0.2);
+    var hg = c.createRadialGradient(28, 25, 2, 32, 29, 14);
+    hg.addColorStop(0, '#ffffff33'); hg.addColorStop(0.15, L.skin); hg.addColorStop(1, L.skinDark);
+    c.fillStyle = hg; c.beginPath(); c.arc(32, 29, 12, 0, Math.PI * 2); c.fill();
+    drawHairFront(L, 32, 29, 1);
+    for (var e = -1; e <= 1; e += 2) {
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(32 + e * 4.5 + 1.5, 30, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(32 + e * 4.5 + 2.4, 30.4, 1.7, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = '#5b2a12'; c.lineWidth = 1.8; c.beginPath(); c.arc(32, 33, 4, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    c.restore();
+  }
+  ctx = saved;
+}
+function charLabel(k) {
+  return picks[k] === 'random' ? '\uD83C\uDFB2 Random' : CHARS[picks[k]].emoji + ' ' + CHARS[picks[k]].name;
+}
+function updateCharSummary() {
+  var el = document.getElementById('charSummary');
+  if (el) el.textContent = KIDS.lillian.name + ': ' + charLabel('lillian') + '   ' + KIDS.nolan.name + ': ' + charLabel('nolan');
+}
+function buildChars() {
+  KID_KEYS.forEach(function (k) {
+    var other = k === 'lillian' ? 'nolan' : 'lillian';
+    var head = document.getElementById('chead_' + k), grid = document.getElementById('cgrid_' + k);
+    head.textContent = KIDS[k].name; head.style.color = KIDS[k].neon;
+    grid.innerHTML = '';
+    CHAR_ORDER.concat(['random']).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cc' + (picks[k] === id ? ' sel' : '') + (id !== 'random' && picks[other] === id ? ' taken' : '');
+      var pc = document.createElement('canvas');
+      pc.width = 128; pc.height = 128;
+      drawPortrait(pc, id);
+      var nm = document.createElement('span');
+      nm.className = 'cn'; nm.textContent = id === 'random' ? 'Random' : CHARS[id].name;
+      b.appendChild(pc); b.appendChild(nm);
+      b.addEventListener('click', function () {
+        initAudio();
+        if (id !== 'random' && picks[other] === id) return;
+        picks[k] = id; savePicks();
+        resolveChars(); applyChars(); applySides(); buildChars();
+        if (id === 'random') { stopSong(); sfx('power'); } else playSong(id);
+      });
+      grid.appendChild(b);
+    });
+  });
+}
+function openChars() { charsOpen = true; buildChars(); show('chars', true); }
+function closeChars() { charsOpen = false; stopSong(); show('chars', false); updateCharSummary(); }
 
 // ---------- Game flow ----------
 function resetField() {
@@ -531,7 +769,16 @@ function resetField() {
     p.y = H / 2; p.vy = 0; p.growT = 0; p.shrinkT = 0; p.freezeT = 0; p.bootsT = 0; p.shield = false; p.swing = 0; p.sad = 0;
   });
 }
-function startGame() {
+function startGame(cont) {
+  stopSong();
+  if (cont === true) tour.game++;
+  else {
+    // A fresh game or a fresh tournament: Random picks are rolled again
+    tour.on = TOUR[tourIdx][1]; tour.wins = [0, 0]; tour.game = 1; tour.done = false; tour.log = [];
+    resolveChars(); applyChars(); applySides();
+  }
+  winScore = tour.on ? POINTS[pointsIdx][1] : 15;
+  updateBars();
   resetField();
   players[0].score = 0; players[1].score = 0;
   show('menu', false); show('over', false); show('pause', false);
@@ -540,7 +787,13 @@ function startGame() {
   sfx('count');
   serveDir = Math.random() < 0.5 ? 1 : -1;
 }
+function againAction() {
+  if (tour.on && !tour.done) startGame(true); else startGame();
+}
 function toMenu() {
+  stopSong();
+  tour.on = false; tour.wins = [0, 0];
+  updateBars();
   state = 'menu';
   show('pause', false); show('over', false); show('menu', true);
   resetField();
@@ -574,7 +827,7 @@ function point(scorer, ball) {
   else burst(ex, ball.y, scorer.i === 0 ? P1C : P2C, 30, 320);
   if (cfg.id === 'power') popup(W / 2, H / 2 - 60, scorer.name + ' scores!', kidOf(scorer).neon, 34);
   balls.splice(balls.indexOf(ball), 1);
-  if (scorer.score >= WIN_SCORE) { gameOver(scorer); return; }
+  if (scorer.score >= winScore) { gameOver(scorer); return; }
   if (balls.length === 0) {
     state = 'serve';
     serveT = 1.1;
@@ -585,14 +838,44 @@ function gameOver(winner) {
   state = 'over';
   balls = [];
   overLock = 1.0;
-  sfx('win');
   burst(winner.left ? 160 : W - 160, H / 2, '#fde047', 80, 450);
-  var other = players[1 - winner.i];
-  document.getElementById('winText').textContent = winner.name + ' wins!';
-  document.getElementById('winText').style.color = cfg.id === 'classic' ? '#fff' : kidOf(winner).color;
-  document.getElementById('cheerText').textContent = kidOf(winner).cheer;
-  document.getElementById('consolText').textContent = kidOf(other).consol;
-  document.getElementById('finalScore').textContent = winner.score + ' to ' + other.score;
+  var other = players[1 - winner.i], wk = kidOf(winner), ok = kidOf(other);
+  var wTxt = document.getElementById('winText');
+  var gamesLine = '', againLabel = 'Play again', fullSong = true;
+  lastWinChar = wk.charId;
+  if (tour.on) {
+    tour.wins[winner.i]++;
+    tour.log.push('Game ' + tour.game + ': ' + winner.name + ' ' + winner.score + ' to ' + other.score);
+    tour.done = tour.wins[winner.i] >= 2;
+    updateBars();
+    gamesLine = tour.log.join('   ');
+    if (tour.done) {
+      wTxt.textContent = winner.name + ' wins the Tournament!';
+      document.getElementById('cheerText').textContent = wk.cheer;
+      document.getElementById('finalScore').textContent = 'Series: ' + tour.wins[winner.i] + ' to ' + tour.wins[other.i];
+      document.getElementById('consolText').textContent = ok.consol;
+      againLabel = 'New tournament';
+    } else {
+      fullSong = false;
+      wTxt.textContent = winner.name + ' wins Game ' + tour.game + '!';
+      document.getElementById('cheerText').textContent = 'Series: ' + players[0].name + ' ' + tour.wins[0] + ' to ' + tour.wins[1] + ' ' + players[1].name;
+      document.getElementById('finalScore').textContent = winner.score + ' to ' + other.score;
+      document.getElementById('consolText').textContent = 'First to 2 game wins takes the tournament. Next up: Game ' + (tour.game + 1);
+      againLabel = 'Next game';
+    }
+  } else {
+    wTxt.textContent = winner.name + ' wins!';
+    document.getElementById('cheerText').textContent = wk.cheer;
+    document.getElementById('consolText').textContent = ok.consol;
+    document.getElementById('finalScore').textContent = winner.score + ' to ' + other.score;
+  }
+  wTxt.style.color = cfg.id === 'classic' ? '#fff' : wk.color;
+  document.getElementById('gamesLine').textContent = gamesLine;
+  document.getElementById('songLine').textContent = fullSong ? '\u266A ' + wk.charName + ' victory song' : '';
+  document.getElementById('songBtn').style.display = fullSong ? '' : 'none';
+  document.getElementById('againBtn').textContent = againLabel;
+  document.getElementById('overHint').textContent = 'Tap a button, or Space = ' + againLabel.toLowerCase() + ' and Esc = change game';
+  if (fullSong) playSong(wk.charId); else sfx('win');
   setTimeout(function () { if (state === 'over') show('over', true); }, 900);
 }
 
@@ -1083,7 +1366,47 @@ function drawEmblem(kind, cx, cy, dir) {
       ctx.beginPath(); ctx.moveTo(bx + 1.9, by + t * 1.5); ctx.lineTo(bx + 1, by + t * 1.5 - 0.5); ctx.stroke();
     }
   }
+  else if (kind === 'star') {
+    starPath(cx, cy, 7.5, 3.2, 5); ctx.fillStyle = '#fde047'; ctx.fill();
+    ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 0.9; ctx.stroke();
+  } else if (kind === 'shuriken') {
+    starPath(cx, cy, 8, 2.6, 4); ctx.fillStyle = '#e5e7eb'; ctx.fill();
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'moon') {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.arc(cx, cy, 6, -Math.PI / 2, Math.PI / 2, true);
+    ctx.quadraticCurveTo(cx - 4.5, cy, cx, cy - 6); ctx.fill();
+    starPath(cx + 4.5, cy - 3.5, 2.4, 1, 5); ctx.fillStyle = '#ffffff'; ctx.fill();
+  } else if (kind === 'egg') {
+    ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 0.5, 5.2, 6.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#22c55e';
+    [[-1.8, -2.2, 1.3], [2, 0.8, 1.5], [-1.2, 3.2, 1.1]].forEach(function (d) { ctx.beginPath(); ctx.arc(cx + d[0], cy + d[1], d[2], 0, Math.PI * 2); ctx.fill(); });
+  } else if (kind === 'robot') {
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy - 5); ctx.lineTo(cx, cy - 8); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(cx, cy - 8.4, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e2e8f0'; roundRect(ctx, cx - 6.5, cy - 5, 13, 11, 2.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0891b2'; ctx.fillRect(cx - 4.2, cy - 2.4, 3, 3); ctx.fillRect(cx + 1.2, cy - 2.4, 3, 3);
+    ctx.beginPath(); ctx.moveTo(cx - 3, cy + 3.4); ctx.lineTo(cx + 3, cy + 3.4); ctx.stroke();
+  } else if (kind === 'skull') {
+    ctx.strokeStyle = '#f5f5f4'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 6.5, cy - 4); ctx.lineTo(cx + 6.5, cy + 6); ctx.moveTo(cx + 6.5, cy - 4); ctx.lineTo(cx - 6.5, cy + 6); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy - 1, 4.8, 0, Math.PI * 2); ctx.fill();
+    roundRect(ctx, cx - 2.8, cy + 2, 5.6, 3.4, 1.2); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx - 1.9, cy - 1.4, 1.2, 0, Math.PI * 2); ctx.arc(cx + 1.9, cy - 1.4, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(cx - 0.4, cy + 0.6, 0.8, 1.2);
+  }
   ctx.restore();
+}
+function starPath(cx, cy, ro, ri, n) {
+  ctx.beginPath();
+  for (var i = 0; i < n * 2; i++) {
+    var r = i % 2 ? ri : ro, a = -Math.PI / 2 + i * Math.PI / n;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath();
 }
 function drawPonytail(L, hx, hy, dir, sway) {
   var back = -dir;
@@ -1519,6 +1842,29 @@ function drawPreview(pc, id) {
   }
 }
 
+// Shows who is playing which character (handy for Random) and the tournament game number during the countdown
+function drawCaptions() {
+  if (state !== 'countdown') return;
+  var classic = cfg.id === 'classic';
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = '900 24px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+  players.forEach(function (p) {
+    var k = kidOf(p), t = (classic ? '' : k.emoji + ' ') + p.name + ' the ' + k.charName;
+    var x = p.left ? W * 0.25 : W * 0.75;
+    ctx.strokeText(t, x, H - 52);
+    ctx.fillStyle = classic ? '#fff' : k.neon; ctx.fillText(t, x, H - 52);
+  });
+  if (tour.on) {
+    var t2 = 'TOURNAMENT  Game ' + tour.game + '  First to ' + winScore;
+    ctx.font = '900 20px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.strokeText(t2, W / 2, H - 22);
+    ctx.fillStyle = '#fde047'; ctx.fillText(t2, W / 2, H - 22);
+  }
+  ctx.restore();
+}
+
 // ---------- Loop ----------
 var last = performance.now();
 function frame(now) {
@@ -1530,6 +1876,7 @@ function frame(now) {
   if (cfg.id === 'classic') drawClassic();
   else if (cfg.id === 'modern') drawModern();
   else drawPower();
+  drawCaptions();
   ctx.restore();
   requestAnimationFrame(frame);
 }
@@ -1538,7 +1885,7 @@ applySides();
 selectMode(0);
 resize();
 requestAnimationFrame(frame);
-window.__game = { players: players, get balls() { return balls; }, get state() { return state; }, setMode: selectMode, start: startGame,
+window.__game = { picks: picks, resolved: resolved, tour: tour, players: players, get balls() { return balls; }, get state() { return state; }, setMode: selectMode, start: startGame,
   give: function (t, i) { if (balls[0]) applyPower(t, players[i], balls[0]); } };
 })();
 </script>
