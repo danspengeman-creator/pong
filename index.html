@@ -238,57 +238,108 @@ var KID_KEYS = ['lillian', 'nolan'];
 // Every character has a look, a color and its own victory song (notes like C5:1 mean note and beats, R is a rest)
 var CHARS = {
   unicorn: { name: 'Unicorn', emoji: '\uD83E\uDD84', neon: '#f472b6', rgb: '244,114,182', color: '#ec4899', badge: ['#f472b6', '#db2777'], label: 'Pink',
+    say: ['Sparkly!', 'Magical!', 'Shiny!', 'Rainbow!'], hello: 'Let\u2019s sparkle!', consol: function (n) { return 'Sparkly game, N! Next time the rainbow is yours!'.replace('N', n); },
     look: { shirt: '#ec4899', shirt2: '#be185d', skin: '#f5c89a', skinDark: '#dba578', hair: '#7a4a26', hairHi: '#a0673b', board: '#f9a8d4', shorts: '#6d28d9', emblem: 'unicorn', style: 'ponytail' },
     cheer: function (n) { return 'You did it, ' + n + '! You are a superstar! \uD83E\uDD84'; },
     song: { w: 'triangle', t: 0.16, m: 'E5:1 G5:1 A5:1 C6:1 B5:1 G5:1 A5:1 E6:2 D6:1 C6:1 A5:1 G5:1 E6:1 G6:1 C7:3', b: 'C3:4 A2:4 F3:4 G3:2 C3:4' } },
   slugger: { name: 'Slugger', emoji: '\u26BE', neon: '#38bdf8', rgb: '56,189,248', color: '#2563eb', badge: ['#3b82f6', '#1d4ed8'], label: 'Blue',
+    say: ['Batter up!', 'Crack!', 'Strike!', 'Swing!'], hello: 'Play ball!', consol: function (n) { return 'Good game, N! Shake it off and swing again!'.replace('N', n); },
     look: { shirt: '#2563eb', shirt2: '#1e40af', skin: '#f5c89a', skinDark: '#dba578', hair: '#6b4423', hairHi: '#8a5a32', board: '#60a5fa', shorts: '#1f2937', emblem: 'baseball', style: 'short' },
     cheer: function (n) { return 'Home run, ' + n + '! You are a champion! \u26BE'; },
     song: { w: 'sawtooth', t: 0.17, m: 'G4:1 C5:1 E5:1 G5:2 E5:1 G5:4 R:1 A5:1 G5:1 E5:1 C5:1 G4:1 C5:3', b: 'C3:2 C3:2 G2:2 G2:2 C3:2 G2:2 C3:4' } },
   astro: { name: 'Astronaut', emoji: '\uD83D\uDE80', neon: '#fb923c', rgb: '251,146,60', color: '#ea580c', badge: ['#fb923c', '#c2410c'], label: 'Orange',
+    say: ['Blast off!', 'Rocket!', 'Zoom!', 'Cosmic!'], hello: 'Ready for launch!', consol: function (n) { return 'Good mission, N! Try another launch!'.replace('N', n); },
     look: { shirt: '#f97316', shirt2: '#c2410c', skin: '#f5c89a', skinDark: '#dba578', hair: '#5b3a1e', hairHi: '#7c5230', board: '#fdba74', shorts: '#334155', emblem: 'star', style: 'short' },
     cheer: function (n) { return 'Blast off, ' + n + '! You are out of this world! \uD83D\uDE80'; },
     song: { w: 'sine', t: 0.2, m: 'C5:1 G5:1 C6:1 E6:2 D6:1 G5:1 D6:1 G6:2 C6:1 E6:1 G6:1 C7:4', b: 'C3:4 G2:4 D3:4 C3:4' } },
   ninja: { name: 'Ninja', emoji: '\uD83E\uDD77', neon: '#4ade80', rgb: '74,222,128', color: '#16a34a', badge: ['#4ade80', '#15803d'], label: 'Green',
-    look: { shirt: '#15803d', shirt2: '#14532d', skin: '#e8b88a', skinDark: '#c99468', hair: '#1a1a1a', hairHi: '#374151', board: '#4ade80', shorts: '#111827', emblem: 'shuriken', style: 'short' },
+    say: ['Hi-YAH!', 'Swish!', 'Stealthy!', 'Ninja!'], hello: 'Silent and ready!', consol: function (n) { return 'Great moves, N! A true ninja trains again!'.replace('N', n); },
+    look: { shirt: '#15803d', shirt2: '#14532d', skin: '#e8b88a', skinDark: '#c99468', hair: '#1a1a1a', hairHi: '#374151', board: '#4ade80', shorts: '#111827', emblem: 'shuriken', style: 'short', hat: 'headband' },
     cheer: function (n) { return 'Ninja moves, ' + n + '! Nobody can catch you! \uD83E\uDD77'; },
     song: { w: 'square', t: 0.13, m: 'A4:1 C5:1 D5:1 E5:2 R:0.5 E5:0.5 G5:1 E5:1 D5:1 C5:1 A4:3 A5:2', b: 'A2:2 A2:2 E3:2 E3:2 A2:4' } },
   wizard: { name: 'Wizard', emoji: '\uD83E\uDDD9', neon: '#a78bfa', rgb: '167,139,250', color: '#7c3aed', badge: ['#a78bfa', '#6d28d9'], label: 'Purple',
-    look: { shirt: '#7c3aed', shirt2: '#5b21b6', skin: '#f5c89a', skinDark: '#dba578', hair: '#cbd5e1', hairHi: '#f1f5f9', board: '#c4b5fd', shorts: '#312e81', emblem: 'moon', style: 'ponytail' },
+    say: ['Abracadabra!', 'Kazam!', 'Poof!', 'Magic!'], hello: 'Time for a spell!', consol: function (n) { return 'Great game, N! Brew a better spell next time!'.replace('N', n); },
+    look: { shirt: '#7c3aed', shirt2: '#5b21b6', skin: '#f5c89a', skinDark: '#dba578', hair: '#cbd5e1', hairHi: '#f1f5f9', board: '#c4b5fd', shorts: '#312e81', emblem: 'moon', style: 'short', hat: 'wizhat' },
     cheer: function (n) { return 'Magic! ' + n + ' wins with a spell! \uD83E\uDDD9'; },
     song: { w: 'triangle', t: 0.2, m: 'D5:1 F5:1 A5:1 D6:2 C6:1 A5:1 F5:1 G5:1 A5:1 D6:1 F6:1 A6:4', b: 'D3:4 Bb2:4 G2:4 A2:4' } },
   dino: { name: 'Dino', emoji: '\uD83E\uDD96', neon: '#facc15', rgb: '250,204,21', color: '#ca8a04', badge: ['#facc15', '#a16207'], label: 'Yellow',
+    say: ['ROAR!', 'Stomp!', 'Chomp!', 'Rawr!'], hello: 'ROAR! Ready!', consol: function (n) { return 'Great stomping, N! Roar back next time!'.replace('N', n); },
     look: { shirt: '#eab308', shirt2: '#a16207', skin: '#86efac', skinDark: '#4ade80', hair: '#166534', hairHi: '#22c55e', board: '#fde047', shorts: '#365314', emblem: 'egg', style: 'short' },
     cheer: function (n) { return 'ROAR! ' + n + ' is the king of the dinos! \uD83E\uDD96'; },
     song: { w: 'square', t: 0.18, m: 'C4:1 C4:1 G4:1 C5:2 R:0.5 G4:0.5 Bb4:1 C5:1 G4:1 E4:1 C4:4', b: 'C2:2 C2:2 G2:2 C2:2 F2:2 G2:2 C2:4' } },
-  robot: { name: 'Robot', emoji: '\uD83E\uDD16', neon: '#cbd5e1', rgb: '203,213,225', color: '#64748b', badge: ['#94a3b8', '#475569'], label: 'Silver',
-    look: { shirt: '#94a3b8', shirt2: '#475569', skin: '#cbd5e1', skinDark: '#94a3b8', hair: '#334155', hairHi: '#64748b', board: '#e2e8f0', shorts: '#1e293b', emblem: 'robot', style: 'short' },
+  robot: { name: 'Robot', emoji: '\uD83E\uDD16', neon: '#22d3ee', rgb: '34,211,238', color: '#0891b2', badge: ['#22d3ee', '#0e7490'], label: 'Cyan',
+    say: ['Beep boop!', 'Bzzzt!', 'Computing!', 'Zap!'], hello: 'Systems ready!', consol: function (n) { return 'Good game, N! Recharge and try again!'.replace('N', n); },
+    look: { shirt: '#94a3b8', shirt2: '#475569', skin: '#cbd5e1', skinDark: '#94a3b8', hair: '#334155', hairHi: '#64748b', board: '#a5f3fc', shorts: '#1e293b', emblem: 'robot', style: 'short' },
     cheer: function (n) { return 'Beep boop! ' + n + ' computes a win! \uD83E\uDD16'; },
     song: { w: 'square', t: 0.1, m: 'C5:1 E5:1 G5:1 C6:1 G5:1 C6:1 E6:1 G6:1 E6:1 G6:1 C7:1 R:1 C7:3', b: 'C3:2 G3:2 C3:2 G3:2 C3:2 G3:2 C3:2' } },
   pirate: { name: 'Pirate', emoji: '\u2620\uFE0F', neon: '#f87171', rgb: '248,113,113', color: '#dc2626', badge: ['#f87171', '#b91c1c'], label: 'Red',
-    look: { shirt: '#dc2626', shirt2: '#991b1b', skin: '#e9b98e', skinDark: '#c4915f', hair: '#292524', hairHi: '#44403c', board: '#fca5a5', shorts: '#1c1917', emblem: 'skull', style: 'ponytail' },
+    say: ['ARRRR!!', 'Shiver me timbers!', 'Yo ho ho!', 'Avast!'], hello: 'Ahoy, matey!', consol: function (n) { return 'Arrr, good game, N! The treasure is yours next time!'.replace('N', n); },
+    look: { shirt: '#dc2626', shirt2: '#991b1b', skin: '#e9b98e', skinDark: '#c4915f', hair: '#292524', hairHi: '#44403c', board: '#fca5a5', shorts: '#1c1917', emblem: 'skull', style: 'short', hat: 'bandana' },
     cheer: function (n) { return 'Arrr, ' + n + '! You win the treasure! \u2620\uFE0F'; },
-    song: { w: 'sawtooth', t: 0.22, m: 'D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 B4:2 A4:1 G4:1 A4:1 B4:1 D5:2 R:1 B4:1 D5:1 G5:3', b: 'G2:3 G2:3 D3:3 D3:3 G2:3 D3:3 G2:3' } }
+    song: { w: 'sawtooth', t: 0.22, m: 'D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 B4:2 A4:1 G4:1 A4:1 B4:1 D5:2 R:1 B4:1 D5:1 G5:3', b: 'G2:3 G2:3 D3:3 D3:3 G2:3 D3:3 G2:3' } },
+  princess: { name: 'Princess', emoji: '\uD83D\uDC51', neon: '#e879f9', rgb: '232,121,249', color: '#c026d3', badge: ['#e879f9', '#a21caf'], label: 'Magenta',
+    say: ['Splendid!', 'Royal!', 'Fabulous!', 'Tiara power!'], hello: 'Royally ready!', consol: function (n) { return 'A graceful game, N! The crown will be yours soon!'.replace('N', n); },
+    look: { shirt: '#c026d3', shirt2: '#86198f', skin: '#f5c89a', skinDark: '#dba578', hair: '#d4a017', hairHi: '#f2c94c', board: '#f0abfc', shorts: '#6b21a8', emblem: 'heart', style: 'ponytail', hat: 'crown' },
+    cheer: function (n) { return 'Hooray, ' + n + '! You are the royal champion! \uD83D\uDC51'; },
+    song: { w: 'triangle', t: 0.2, m: 'G5:1 E5:1 C5:1 E5:1 G5:2 E6:2 D6:1 C6:1 B5:1 C6:1 D6:1 G5:1 C6:4', b: 'C3:3 C3:3 G2:3 G2:3 C3:4' } },
+  mermaid: { name: 'Mermaid', emoji: '\uD83D\uDC1A', neon: '#2dd4bf', rgb: '45,212,191', color: '#0d9488', badge: ['#2dd4bf', '#0f766e'], label: 'Teal',
+    say: ['Splash!', 'Bubbles!', 'Sea-riffic!', 'Wave hello!'], hello: 'Dive in!', consol: function (n) { return 'Great swim, N! The tide will turn next time!'.replace('N', n); },
+    look: { shirt: '#14b8a6', shirt2: '#0f766e', skin: '#f5c89a', skinDark: '#dba578', hair: '#ea580c', hairHi: '#fb923c', board: '#5eead4', shorts: '#0e7490', emblem: 'shell', style: 'ponytail' },
+    cheer: function (n) { return 'Splash! ' + n + ' makes waves and wins! \uD83D\uDC1A'; },
+    song: { w: 'sine', t: 0.2, m: 'E5:1 A5:1 B5:1 C6:2 B5:1 A5:1 E5:1 F#5:1 A5:1 B5:1 E6:4', b: 'A2:4 F#2:4 D3:4 E3:4' } },
+  fairy: { name: 'Fairy', emoji: '\uD83E\uDDDA', neon: '#6ee7b7', rgb: '110,231,183', color: '#059669', badge: ['#6ee7b7', '#047857'], label: 'Mint',
+    say: ['Twinkle!', 'Pixie dust!', 'Flutter!', 'Sparkle!'], hello: 'Let\u2019s fly!', consol: function (n) { return 'Lovely game, N! More fairy magic next time!'.replace('N', n); },
+    look: { shirt: '#34d399', shirt2: '#047857', skin: '#f5c89a', skinDark: '#dba578', hair: '#e9c46a', hairHi: '#fde68a', board: '#a7f3d0', shorts: '#065f46', emblem: 'wings', style: 'ponytail' },
+    cheer: function (n) { return 'Sparkle sparkle! ' + n + ' wins with fairy magic! \uD83E\uDDDA'; },
+    song: { w: 'triangle', t: 0.12, m: 'C6:1 E6:1 G6:1 E6:1 C6:1 E6:1 G6:1 C7:2 B6:1 G6:1 A6:1 B6:1 C7:4', b: 'C3:4 F3:4 G3:4 C3:4' } },
+  ballerina: { name: 'Ballerina', emoji: '\uD83C\uDF80', neon: '#d8b4fe', rgb: '216,180,254', color: '#9333ea', badge: ['#d8b4fe', '#7e22ce'], label: 'Lavender',
+    say: ['Twirl!', 'Pirouette!', 'Graceful!', 'Ta-da!'], hello: 'On my toes!', consol: function (n) { return 'Beautiful dancing, N! Take a bow!'.replace('N', n); },
+    look: { shirt: '#c4b5fd', shirt2: '#8b5cf6', skin: '#f5c89a', skinDark: '#dba578', hair: '#3f2a1d', hairHi: '#5c3d2a', board: '#ddd6fe', shorts: '#f9a8d4', emblem: 'bow', style: 'ponytail', hat: 'bow' },
+    cheer: function (n) { return 'Bravo, ' + n + '! What a graceful win! \uD83C\uDF80'; },
+    song: { w: 'sine', t: 0.22, m: 'E5:1 G5:1 B5:1 E6:3 D6:1 C6:1 B5:3 A5:1 B5:1 C6:1 B5:2 G5:1 E5:3', b: 'E3:3 E3:3 A2:3 A2:3 B2:3 E3:3' } },
+  kitty: { name: 'Kitty', emoji: '\uD83D\uDC31', neon: '#fdba74', rgb: '253,186,116', color: '#f97316', badge: ['#fdba74', '#c2410c'], label: 'Peach',
+    say: ['Meow!', 'Purr-fect!', 'Pounce!', 'Hiss!'], hello: 'Meow! Ready to pounce!', consol: function (n) { return 'Good game, N! Cats always land on their feet!'.replace('N', n); },
+    look: { shirt: '#fdba74', shirt2: '#ea580c', skin: '#f5c89a', skinDark: '#dba578', hair: '#c2410c', hairHi: '#ea580c', board: '#fed7aa', shorts: '#9d174d', emblem: 'cat', style: 'ponytail', hat: 'catears' },
+    cheer: function (n) { return 'Purr-fect, ' + n + '! You are the cat\u2019s meow! \uD83D\uDC31'; },
+    song: { w: 'square', t: 0.13, m: 'E5:0.5 E5:0.5 G5:1 E5:1 C5:1 D5:1 E5:2 R:0.5 G5:0.5 A5:1 G5:1 E5:1 C6:3', b: 'C3:2 G3:2 C3:2 G3:2 F3:2 G3:2 C3:2' } },
+  butterfly: { name: 'Butterfly', emoji: '\uD83E\uDD8B', neon: '#7dd3fc', rgb: '125,211,252', color: '#0284c7', badge: ['#7dd3fc', '#0369a1'], label: 'Sky',
+    say: ['Flutter!', 'Flap flap!', 'Fly high!', 'Zoom!'], hello: 'Wings ready!', consol: function (n) { return 'Nice flying, N! Spread your wings again!'.replace('N', n); },
+    look: { shirt: '#0ea5e9', shirt2: '#0369a1', skin: '#f5c89a', skinDark: '#dba578', hair: '#7c2d12', hairHi: '#9a3f1a', board: '#bae6fd', shorts: '#be185d', emblem: 'butterfly', style: 'ponytail' },
+    cheer: function (n) { return 'Flutter flutter! ' + n + ' soars to the win! \uD83E\uDD8B'; },
+    song: { w: 'triangle', t: 0.15, m: 'D5:1 F#5:1 A5:1 D6:1 A5:1 F#5:1 D5:1 E5:1 G5:1 B5:1 E6:1 B5:1 G5:1 A5:1 D6:4', b: 'D3:4 G3:4 E3:4 A2:2 D3:4' } },
+  popstar: { name: 'Pop Star', emoji: '\uD83C\uDFA4', neon: '#fb7185', rgb: '251,113,133', color: '#e11d48', badge: ['#fb7185', '#be123c'], label: 'Rose',
+    say: ['Encore!', 'Woo!', 'Rock on!', 'Sing it!'], hello: 'Lights, camera, play!', consol: function (n) { return 'Great show, N! Time for another encore!'.replace('N', n); },
+    look: { shirt: '#f43f5e', shirt2: '#be123c', skin: '#f5c89a', skinDark: '#dba578', hair: '#6d28d9', hairHi: '#8b5cf6', board: '#fda4af', shorts: '#111827', emblem: 'star', style: 'ponytail' },
+    cheer: function (n) { return 'Encore! ' + n + ' is a superstar! \uD83C\uDFA4'; },
+    song: { w: 'sawtooth', t: 0.14, m: 'A4:1 C5:1 E5:1 A5:2 G5:1 E5:1 C5:1 D5:1 F5:1 A5:1 C6:2 B5:1 A5:2 A5:3', b: 'A2:2 A2:2 F2:2 F2:2 C3:2 C3:2 G2:2 G2:2' } },
+  knight: { name: 'Knight', emoji: '\uD83D\uDEE1\uFE0F', neon: '#94a3b8', rgb: '148,163,184', color: '#475569', badge: ['#94a3b8', '#334155'], label: 'Steel',
+    say: ['Huzzah!', 'For glory!', 'En garde!', 'Charge!'], hello: 'For honor!', consol: function (n) { return 'Well fought, N! Sharpen your sword for next time!'.replace('N', n); },
+    look: { shirt: '#64748b', shirt2: '#334155', skin: '#f5c89a', skinDark: '#dba578', hair: '#78350f', hairHi: '#92400e', board: '#cbd5e1', shorts: '#1e293b', emblem: 'shield', style: 'short', hat: 'helmet' },
+    cheer: function (n) { return 'Victory, Sir ' + n + '! You are a brave knight! \uD83D\uDEE1\uFE0F'; },
+    song: { w: 'sawtooth', t: 0.2, m: 'C4:1 G4:1 C5:2 E5:1 G5:1 C6:3 R:1 G5:1 C6:1 E6:4', b: 'C3:3 G2:3 C3:3 C3:4' } }
 };
-var CHAR_ORDER = ['unicorn', 'slugger', 'astro', 'ninja', 'wizard', 'dino', 'robot', 'pirate'];
+// Lillian and Nolan each have their own set of characters
+var ROSTER = {
+  lillian: ['unicorn', 'princess', 'mermaid', 'fairy', 'ballerina', 'kitty', 'butterfly', 'popstar'],
+  nolan: ['slugger', 'astro', 'ninja', 'wizard', 'dino', 'robot', 'pirate', 'knight']
+};
 // What each kid picked ('random' allowed) and the character that is actually used right now
 var picks = { lillian: 'unicorn', nolan: 'slugger' };
 var resolved = { lillian: 'unicorn', nolan: 'slugger' };
 try {
   var savedPicks = JSON.parse(localStorage.getItem('paddleBattleChars') || 'null');
-  if (savedPicks) KID_KEYS.forEach(function (k) { if (savedPicks[k] === 'random' || CHARS[savedPicks[k]]) picks[k] = savedPicks[k]; });
-  if (picks.lillian !== 'random' && picks.lillian === picks.nolan) picks.nolan = picks.lillian === 'slugger' ? 'unicorn' : 'slugger';
+  if (savedPicks) KID_KEYS.forEach(function (k) { if (savedPicks[k] === 'random' || ROSTER[k].indexOf(savedPicks[k]) >= 0) picks[k] = savedPicks[k]; });
 } catch (e) {}
 function savePicks() { try { localStorage.setItem('paddleBattleChars', JSON.stringify(picks)); } catch (e) {} }
 // Specific picks win first, then each Random picks something the other kid does not have
 function resolveChars() {
-  var taken = {};
-  KID_KEYS.forEach(function (k) { if (picks[k] !== 'random') { resolved[k] = picks[k]; taken[picks[k]] = true; } });
+  var taken = {}; // colors in use, so the two kids never look alike on the field
+  KID_KEYS.forEach(function (k) { if (picks[k] !== 'random') { resolved[k] = picks[k]; taken[CHARS[picks[k]].label] = true; } });
   KID_KEYS.forEach(function (k) {
     if (picks[k] === 'random') {
-      var pool = CHAR_ORDER.filter(function (id) { return !taken[id]; });
+      var pool = ROSTER[k].filter(function (id) { return !taken[CHARS[id].label]; });
       resolved[k] = pool[Math.floor(Math.random() * pool.length)];
-      taken[resolved[k]] = true;
+      taken[CHARS[resolved[k]].label] = true;
     }
   });
 }
@@ -298,7 +349,8 @@ function applyChars() {
     kid.charId = resolved[k]; kid.charName = c.name; kid.emoji = c.emoji;
     kid.neon = c.neon; kid.rgb = c.rgb; kid.color = c.color; kid.badge = c.badge; kid.label = c.label; kid.look = c.look;
     kid.cheer = c.cheer(kid.name);
-    kid.consol = 'Great game, ' + kid.name + '! Better luck next time!';
+    kid.consol = c.consol(kid.name);
+    kid.say = c.say; kid.hello = c.hello;
   });
 }
 resolveChars();
@@ -363,6 +415,7 @@ function paddleLen(p) {
 }
 function lineX(p) { return p.left ? cfg.margin : W - cfg.margin; }
 function ballR() { return cfg.ballR * (giantT > 0 ? 2.3 : 1); }
+function pickOf(list) { return list[Math.floor(Math.random() * list.length)]; }
 function rand(a, b) { return a + Math.random() * (b - a); }
 
 // ---------- Sizing ----------
@@ -715,6 +768,7 @@ function drawPortrait(pc, id) {
     hg.addColorStop(0, '#ffffff33'); hg.addColorStop(0.15, L.skin); hg.addColorStop(1, L.skinDark);
     c.fillStyle = hg; c.beginPath(); c.arc(32, 29, 12, 0, Math.PI * 2); c.fill();
     drawHairFront(L, 32, 29, 1);
+    drawHeadgear(L, 32, 29, 1);
     for (var e = -1; e <= 1; e += 2) {
       c.fillStyle = '#fff'; c.beginPath(); c.arc(32 + e * 4.5 + 1.5, 30, 3.2, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#111'; c.beginPath(); c.arc(32 + e * 4.5 + 2.4, 30.4, 1.7, 0, Math.PI * 2); c.fill();
@@ -737,10 +791,10 @@ function buildChars() {
     var head = document.getElementById('chead_' + k), grid = document.getElementById('cgrid_' + k);
     head.textContent = KIDS[k].name; head.style.color = KIDS[k].neon;
     grid.innerHTML = '';
-    CHAR_ORDER.concat(['random']).forEach(function (id) {
+    ROSTER[k].concat(['random']).forEach(function (id) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cc' + (picks[k] === id ? ' sel' : '') + (id !== 'random' && picks[other] === id ? ' taken' : '');
+      b.className = 'cc' + (picks[k] === id ? ' sel' : '') + (id !== 'random' && picks[other] !== 'random' && CHARS[picks[other]].label === CHARS[id].label ? ' taken' : '');
       var pc = document.createElement('canvas');
       pc.width = 128; pc.height = 128;
       drawPortrait(pc, id);
@@ -749,7 +803,7 @@ function buildChars() {
       b.appendChild(pc); b.appendChild(nm);
       b.addEventListener('click', function () {
         initAudio();
-        if (id !== 'random' && picks[other] === id) return;
+        if (b.classList.contains('taken')) return;
         picks[k] = id; savePicks();
         resolveChars(); applyChars(); applySides(); buildChars();
         if (id === 'random') { stopSong(); sfx('power'); } else playSong(id);
@@ -825,7 +879,7 @@ function point(scorer, ball) {
   var ex = Math.max(10, Math.min(W - 10, ball.x));
   if (cfg.id === 'modern') bigExplosion(ex, ball.y, loser.i === 0 ? P1C : P2C);
   else burst(ex, ball.y, scorer.i === 0 ? P1C : P2C, 30, 320);
-  if (cfg.id === 'power') popup(W / 2, H / 2 - 60, scorer.name + ' scores!', kidOf(scorer).neon, 34);
+  popup(W / 2, H / 2 - 60, pickOf(kidOf(scorer).say), cfg.id === 'classic' ? '#fff' : kidOf(scorer).neon, 38);
   balls.splice(balls.indexOf(ball), 1);
   if (scorer.score >= winScore) { gameOver(scorer); return; }
   if (balls.length === 0) {
@@ -1047,8 +1101,8 @@ function update(dt) {
           var col = pi === 0 ? P1C : P2C;
           if (cfg.id === 'power') {
             col = '#fde047';
-            if (Math.random() < 0.6) popup(b.x + (p.left ? 40 : -40), b.y - 26, HIT_WORDS[Math.floor(Math.random() * HIT_WORDS.length)], '#fff', 20);
           }
+          if (Math.random() < (cfg.id === 'power' ? 0.6 : 0.3)) popup(b.x + (p.left ? 60 : -60), b.y - 26, pickOf(kidOf(p).say), cfg.id === 'classic' ? '#fff' : '#fff', 20);
           burst(b.x, b.y, col, 14, 220);
         }
       }
@@ -1390,6 +1444,40 @@ function drawEmblem(kind, cx, cy, dir) {
     ctx.fillStyle = '#e2e8f0'; roundRect(ctx, cx - 6.5, cy - 5, 13, 11, 2.5); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#0891b2'; ctx.fillRect(cx - 4.2, cy - 2.4, 3, 3); ctx.fillRect(cx + 1.2, cy - 2.4, 3, 3);
     ctx.beginPath(); ctx.moveTo(cx - 3, cy + 3.4); ctx.lineTo(cx + 3, cy + 3.4); ctx.stroke();
+  } else if (kind === 'heart') {
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(cx, cy + 6);
+    ctx.bezierCurveTo(cx - 9, cy, cx - 6, cy - 7, cx, cy - 2.5); ctx.bezierCurveTo(cx + 6, cy - 7, cx + 9, cy, cx, cy + 6); ctx.fill();
+  } else if (kind === 'shell') {
+    ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = '#be185d'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(cx, cy + 6); ctx.quadraticCurveTo(cx - 9, cy - 1, cx - 5, cy - 5); ctx.quadraticCurveTo(cx, cy - 8, cx + 5, cy - 5); ctx.quadraticCurveTo(cx + 9, cy - 1, cx, cy + 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy + 6); ctx.lineTo(cx, cy - 6); ctx.moveTo(cx, cy + 6); ctx.lineTo(cx - 4, cy - 5); ctx.moveTo(cx, cy + 6); ctx.lineTo(cx + 4, cy - 5); ctx.stroke();
+  } else if (kind === 'wings') {
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = '#a7f3d0'; ctx.lineWidth = 0.8;
+    [-1, 1].forEach(function (d) {
+      ctx.beginPath(); ctx.ellipse(cx + d * 4.5, cy - 3, 3.6, 6, d * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx + d * 4, cy + 3.5, 2.6, 4, -d * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+  } else if (kind === 'bow') {
+    ctx.fillStyle = '#f472b6';
+    [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + d * 8, cy - 5); ctx.lineTo(cx + d * 8, cy + 5); ctx.closePath(); ctx.fill(); });
+    ctx.fillStyle = '#db2777'; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'cat') {
+    ctx.fillStyle = '#fff7ed'; ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy + 0.5, 5.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.moveTo(cx + d * 5, cy - 2); ctx.lineTo(cx + d * 4.6, cy - 7.5); ctx.lineTo(cx + d * 1, cy - 4.5); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx - 2, cy - 0.5, 0.9, 0, Math.PI * 2); ctx.arc(cx + 2, cy - 0.5, 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(cx, cy + 1.6, 0.9, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'butterfly') {
+    ctx.fillStyle = '#f9a8d4'; ctx.strokeStyle = '#be185d'; ctx.lineWidth = 0.8;
+    [-1, 1].forEach(function (d) {
+      ctx.beginPath(); ctx.ellipse(cx + d * 4.2, cy - 2.6, 4.2, 3.4, d * -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx + d * 3.4, cy + 3, 3, 2.6, d * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = '#581c87'; roundRect(ctx, cx - 0.9, cy - 5, 1.8, 10, 0.9); ctx.fill();
+  } else if (kind === 'shield') {
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - 6, cy - 6); ctx.lineTo(cx + 6, cy - 6); ctx.lineTo(cx + 6, cy + 1); ctx.quadraticCurveTo(cx + 5, cy + 6, cx, cy + 8); ctx.quadraticCurveTo(cx - 5, cy + 6, cx - 6, cy + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(cx - 1.2, cy - 5, 2.4, 11); ctx.fillRect(cx - 4.5, cy - 1.5, 9, 2.4);
   } else if (kind === 'skull') {
     ctx.strokeStyle = '#f5f5f4'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - 6.5, cy - 4); ctx.lineTo(cx + 6.5, cy + 6); ctx.moveTo(cx + 6.5, cy - 4); ctx.lineTo(cx - 6.5, cy + 6); ctx.stroke();
@@ -1397,6 +1485,43 @@ function drawEmblem(kind, cx, cy, dir) {
     roundRect(ctx, cx - 2.8, cy + 2, 5.6, 3.4, 1.2); ctx.fill();
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx - 1.9, cy - 1.4, 1.2, 0, Math.PI * 2); ctx.arc(cx + 1.9, cy - 1.4, 1.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(cx - 0.4, cy + 0.6, 0.8, 1.2);
+  }
+  ctx.restore();
+}
+function drawHeadgear(L, hx, hy, dir) {
+  var h = L.hat;
+  if (!h) return;
+  ctx.save();
+  if (h === 'crown') {
+    ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(hx - 7, hy - 10); ctx.lineTo(hx - 8.5, hy - 19); ctx.lineTo(hx - 4, hy - 14); ctx.lineTo(hx, hy - 20.5);
+    ctx.lineTo(hx + 4, hy - 14); ctx.lineTo(hx + 8.5, hy - 19); ctx.lineTo(hx + 7, hy - 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(hx, hy - 13, 1.5, 0, Math.PI * 2); ctx.fill();
+  } else if (h === 'catears') {
+    [-1, 1].forEach(function (d) {
+      ctx.fillStyle = L.hair; ctx.beginPath(); ctx.moveTo(hx + d * 11, hy - 6); ctx.lineTo(hx + d * 9, hy - 19); ctx.lineTo(hx + d * 2.5, hy - 11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.moveTo(hx + d * 9.2, hy - 9); ctx.lineTo(hx + d * 8.3, hy - 15.5); ctx.lineTo(hx + d * 5, hy - 11); ctx.closePath(); ctx.fill();
+    });
+  } else if (h === 'bow') {
+    ctx.translate(hx - dir * 3, hy - 13); ctx.scale(0.8, 0.8);
+    ctx.fillStyle = '#f472b6';
+    [-1, 1].forEach(function (d) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(d * 8, -5); ctx.lineTo(d * 8, 5); ctx.closePath(); ctx.fill(); });
+    ctx.fillStyle = '#db2777'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (h === 'helmet') {
+    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(hx, hy - 2, 13.6, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.fillRect(hx - 13.6, hy - 4.5, 27.2, 3.2);
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.ellipse(hx, hy - 17, 2.6, 5, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (h === 'wizhat') {
+    ctx.fillStyle = '#6d28d9'; ctx.beginPath(); ctx.moveTo(hx - 12, hy - 7); ctx.lineTo(hx + dir * 7, hy - 31); ctx.lineTo(hx + 12, hy - 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4c1d95'; ctx.beginPath(); ctx.ellipse(hx, hy - 7, 16, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(hx, hy - 14, 1.6, 0, Math.PI * 2); ctx.fill();
+  } else if (h === 'bandana') {
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(hx - 12.4, hy - 9, 24.8, 5);
+    ctx.beginPath(); ctx.moveTo(hx - dir * 12, hy - 7); ctx.lineTo(hx - dir * 19, hy - 3); ctx.lineTo(hx - dir * 17, hy - 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx + 3, hy - 6.5, 0.9, 0, Math.PI * 2); ctx.arc(hx - 3, hy - 6.5, 0.9, 0, Math.PI * 2); ctx.fill();
+  } else if (h === 'headband') {
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(hx - 12.4, hy - 8.5, 24.8, 4);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(hx - 3.5, hy - 8.5, 7, 4);
   }
   ctx.restore();
 }
@@ -1552,6 +1677,7 @@ function drawPerson(p, mainBall) {
   ctx.fillStyle = hg;
   ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill();
   drawHairFront(L, hx, hy, toward);
+  drawHeadgear(L, hx, hy, toward);
   // eyes follow the ball
   var tx = mainBall ? mainBall.x : W / 2, ty = mainBall ? mainBall.y : H / 2;
   var ea = Math.atan2(ty - hy, tx - hx);
@@ -1853,8 +1979,12 @@ function drawCaptions() {
   players.forEach(function (p) {
     var k = kidOf(p), t = (classic ? '' : k.emoji + ' ') + p.name + ' the ' + k.charName;
     var x = p.left ? W * 0.25 : W * 0.75;
-    ctx.strokeText(t, x, H - 52);
-    ctx.fillStyle = classic ? '#fff' : k.neon; ctx.fillText(t, x, H - 52);
+    ctx.font = '900 24px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.strokeText(t, x, H - 84);
+    ctx.fillStyle = classic ? '#fff' : k.neon; ctx.fillText(t, x, H - 84);
+    ctx.font = '800 19px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.strokeText('\u201C' + k.hello + '\u201D', x, H - 56);
+    ctx.fillStyle = '#fff'; ctx.fillText('\u201C' + k.hello + '\u201D', x, H - 56);
   });
   if (tour.on) {
     var t2 = 'TOURNAMENT  Game ' + tour.game + '  First to ' + winScore;
@@ -1876,6 +2006,7 @@ function frame(now) {
   if (cfg.id === 'classic') drawClassic();
   else if (cfg.id === 'modern') drawModern();
   else drawPower();
+  if (cfg.id !== 'power') drawPopups(cfg.id === 'classic' ? '"Courier New", monospace' : 'system-ui, -apple-system, Segoe UI, sans-serif');
   drawCaptions();
   ctx.restore();
   requestAnimationFrame(frame);
