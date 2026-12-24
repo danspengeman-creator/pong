@@ -139,7 +139,7 @@
     <div class="modes" id="modes"></div>
     <h2>2. Pick sides and find your keys</h2>
     <div class="srow sidepick"><div class="slabel">Who is on the left?</div><div class="seg" id="sideSeg"></div></div>
-    <div class="srow wide charrow"><div class="slabel">&#127917; Characters</div><div class="charsum" id="charSummary"></div><button class="btn sm" id="charBtn" type="button">Choose characters</button></div>
+    <div class="srow wide charrow" id="charRow"><div class="slabel">&#127917; Characters</div><div class="charsum" id="charSummary"></div><button class="btn sm" id="charBtn" type="button">Choose characters</button></div>
     <div class="players">
       <div class="pbox">
         <div class="pname" id="leftName">Player 1</div>
@@ -343,14 +343,19 @@ function resolveChars() {
     }
   });
 }
+// Characters (looks, phrases, songs) only exist in Power-Ups. Old School and Modern keep the plain pink and blue players.
+var DEFAULT_CHARS = { lillian: 'unicorn', nolan: 'slugger' };
+function charsOn() { return typeof cfg !== 'undefined' && !!cfg && cfg.id === 'power'; }
 function applyChars() {
+  var on = charsOn();
   KID_KEYS.forEach(function (k) {
-    var c = CHARS[resolved[k]], kid = KIDS[k];
-    kid.charId = resolved[k]; kid.charName = c.name; kid.emoji = c.emoji;
+    var id = on ? resolved[k] : DEFAULT_CHARS[k];
+    var c = CHARS[id], kid = KIDS[k];
+    kid.charId = id; kid.charName = c.name; kid.emoji = on ? c.emoji : '';
     kid.neon = c.neon; kid.rgb = c.rgb; kid.color = c.color; kid.badge = c.badge; kid.label = c.label; kid.look = c.look;
     kid.cheer = c.cheer(kid.name);
-    kid.consol = c.consol(kid.name);
-    kid.say = c.say; kid.hello = c.hello;
+    kid.consol = on ? c.consol(kid.name) : 'Great game, ' + kid.name + '! Better luck next time!';
+    kid.say = on ? c.say : null; kid.hello = on ? c.hello : null;
   });
 }
 resolveChars();
@@ -705,7 +710,8 @@ function selectMode(i) {
   document.getElementById('powerTitle').style.display = isPower ? 'block' : 'none';
   document.getElementById('powerNote').style.display = isPower ? 'block' : 'none';
   document.body.className = cfg.id;
-  updateBars();
+  document.getElementById('charRow').style.display = isPower ? '' : 'none';
+  applyChars(); applySides();
   resetField();
   if (state === 'menu') sfx('wall');
 }
@@ -715,8 +721,8 @@ function applySides() {
   players[0].name = L.name; players[1].name = R.name;
   P1C = L.neon; P2C = R.neon; P1RGB = L.rgb; P2RGB = R.rgb;
   var ln = document.getElementById('leftName'), rn = document.getElementById('rightName');
-  ln.textContent = L.name + ' \u00B7 ' + (picks[leftKid] === 'random' ? 'Random' : L.label); ln.style.color = L.neon;
-  rn.textContent = R.name + ' \u00B7 ' + (picks[rightKid()] === 'random' ? 'Random' : R.label); rn.style.color = R.neon;
+  ln.textContent = L.name + ' \u00B7 ' + (charsOn() && picks[leftKid] === 'random' ? 'Random' : L.label); ln.style.color = L.neon;
+  rn.textContent = R.name + ' \u00B7 ' + (charsOn() && picks[rightKid()] === 'random' ? 'Random' : R.label); rn.style.color = R.neon;
   updateCharSummary();
   var btns = document.getElementById('sideSeg').children;
   for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('sel', btns[j].getAttribute('data-kid') === leftKid);
@@ -883,7 +889,7 @@ function point(scorer, ball) {
   var ex = Math.max(10, Math.min(W - 10, ball.x));
   if (cfg.id === 'modern') bigExplosion(ex, ball.y, loser.i === 0 ? P1C : P2C);
   else burst(ex, ball.y, scorer.i === 0 ? P1C : P2C, 30, 320);
-  popup(W / 2, H / 2 - 60, pickOf(kidOf(scorer).say), cfg.id === 'classic' ? '#fff' : kidOf(scorer).neon, 38);
+  if (kidOf(scorer).say) popup(W / 2, H / 2 - 60, pickOf(kidOf(scorer).say), kidOf(scorer).neon, 38);
   balls.splice(balls.indexOf(ball), 1);
   if (scorer.score >= winScore) { gameOver(scorer); return; }
   if (balls.length === 0) {
@@ -899,8 +905,8 @@ function gameOver(winner) {
   burst(winner.left ? 160 : W - 160, H / 2, '#fde047', 80, 450);
   var other = players[1 - winner.i], wk = kidOf(winner), ok = kidOf(other);
   var wTxt = document.getElementById('winText');
-  var gamesLine = '', againLabel = 'Play again', fullSong = true;
-  lastWinChar = wk.charId;
+  var gamesLine = '', againLabel = 'Play again', fullSong = charsOn();
+  lastWinChar = charsOn() ? wk.charId : null;
   if (tour.on) {
     tour.wins[winner.i]++;
     tour.log.push('Game ' + tour.game + ': ' + winner.name + ' ' + winner.score + ' to ' + other.score);
@@ -1116,7 +1122,7 @@ function update(dt) {
           if (cfg.id === 'power') {
             col = '#fde047';
           }
-          if (Math.random() < (cfg.id === 'power' ? 0.6 : 0.3)) popup(b.x + (p.left ? 60 : -60), b.y - 26, pickOf(kidOf(p).say), cfg.id === 'classic' ? '#fff' : '#fff', 20);
+          if (kidOf(p).say && Math.random() < 0.6) popup(b.x + (p.left ? 60 : -60), b.y - 26, pickOf(kidOf(p).say), '#fff', 20);
           burst(b.x, b.y, col, 14, 220);
         }
       }
@@ -2033,7 +2039,7 @@ function drawCaptions() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.font = '900 24px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.75)';
-  players.forEach(function (p) {
+  if (charsOn()) players.forEach(function (p) {
     var k = kidOf(p), t = (classic ? '' : k.emoji + ' ') + p.name + ' the ' + k.charName;
     var x = p.left ? W * 0.25 : W * 0.75;
     ctx.font = '900 24px system-ui, -apple-system, Segoe UI, sans-serif';
@@ -2063,7 +2069,6 @@ function frame(now) {
   if (cfg.id === 'classic') drawClassic();
   else if (cfg.id === 'modern') drawModern();
   else drawPower();
-  if (cfg.id !== 'power') drawPopups(cfg.id === 'classic' ? '"Courier New", monospace' : 'system-ui, -apple-system, Segoe UI, sans-serif');
   drawCaptions();
   ctx.restore();
   requestAnimationFrame(frame);
