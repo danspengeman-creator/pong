@@ -122,6 +122,15 @@
   .cc.sel { border-color: #fde047; background: #3a3f55; }
   .cc.taken { opacity: .3; cursor: not-allowed; }
   @media (max-width: 620px) { .ccols { grid-template-columns: 1fr; } }
+  .speedbox { margin-top: 14px; }
+  .speedbox summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    font-size: 15px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; padding: 8px 14px; border-radius: 12px; background: #1c1f2b; }
+  .speedbox summary::-webkit-details-marker { display: none; }
+  .speedbox summary > span:first-child { opacity: .6; }
+  .speedbox summary::after { content: '\25BE'; opacity: .6; }
+  .speedbox[open] summary::after { content: '\25B4'; }
+  .sumnow { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: #fde047; }
+  .speedbox .speeds { margin-top: 10px; }
 </style>
 </head>
 <body class="classic">
@@ -160,12 +169,14 @@
         <div class="note">The arrow keys. &larr; (up) and &rarr; (down) work too</div>
       </div>
     </div>
-    <h2>3. Pick your speeds</h2>
-    <div class="speeds">
-      <div class="srow"><div class="slabel">&#9898; Ball speed</div><div class="seg" id="ballSeg"></div></div>
-      <div class="srow"><div class="slabel">&#9646; Paddle speed</div><div class="seg" id="padSeg"></div></div>
-      <div class="srow wide"><div class="slabel">&#128200; When the ball is hit</div><div class="seg" id="rampSeg"></div></div>
-    </div>
+    <details class="speedbox" id="speedBox">
+      <summary><span>3. Speed settings</span><span class="sumnow" id="speedNow"></span></summary>
+      <div class="speeds">
+        <div class="srow"><div class="slabel">&#9898; Ball speed</div><div class="seg" id="ballSeg"></div></div>
+        <div class="srow"><div class="slabel">&#9646; Paddle speed</div><div class="seg" id="padSeg"></div></div>
+        <div class="srow wide"><div class="slabel">&#128200; When the ball is hit</div><div class="seg" id="rampSeg"></div></div>
+      </div>
+    </details>
     <h2>4. Single game or Tournament</h2>
     <div class="speeds">
       <div class="srow wide"><div class="slabel">&#127942; Game type</div><div class="seg" id="tourSeg"></div></div>
@@ -657,9 +668,13 @@ function buildSeg(id, list, getIdx, setIdx) {
     el.appendChild(b);
   });
 }
-buildSeg('ballSeg', BALL_SPEEDS, function () { return ballSpeedIdx; }, function (i) { ballSpeedIdx = i; });
-buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i) { padSpeedIdx = i; });
-buildSeg('rampSeg', RAMP, function () { return rampIdx; }, function (i) { rampIdx = i; });
+function updateSpeedNow() {
+  document.getElementById('speedNow').textContent = BALL_SPEEDS[ballSpeedIdx][0] + ' ball \u00B7 ' + PAD_SPEEDS[padSpeedIdx][0] + ' paddles \u00B7 ' + (RAMP[rampIdx][1] ? 'speeds up' : 'same speed');
+}
+buildSeg('ballSeg', BALL_SPEEDS, function () { return ballSpeedIdx; }, function (i) { ballSpeedIdx = i; updateSpeedNow(); });
+buildSeg('padSeg', PAD_SPEEDS, function () { return padSpeedIdx; }, function (i) { padSpeedIdx = i; updateSpeedNow(); });
+buildSeg('rampSeg', RAMP, function () { return rampIdx; }, function (i) { rampIdx = i; updateSpeedNow(); });
+updateSpeedNow();
 var TOUR = [['Single game', false], ['Tournament: Best of 3', true]];
 var POINTS = [['First to 7', 7], ['First to 11', 11], ['First to 15', 15]];
 var tourIdx = 0, pointsIdx = 0;
